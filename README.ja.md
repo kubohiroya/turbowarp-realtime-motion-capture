@@ -12,6 +12,8 @@ multiview pose estimationを使うcamera／fusion application向けの複合Turb
 
 ## 実行できるサンプル
 
+[**ポーズと拍の照合デモを試す**](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/radio-beat/?lang=ja)。ラジオ体操第一の第2運動を参考にした非公式の動作認識デモです。カメラなしでお手本や動作確認用の骨格データを試せます。撮影と同期再生にはWebGPU対応のブラウザーとカメラへのアクセス許可が必要です。
+
 [**TurboWarp Editorでデモを開く**](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-realtime-motion-capture%2Fsamples%2Fpose-protocol-roundtrip.sb3) · [SB3をダウンロード](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/pose-protocol-roundtrip.sb3)
 
 **Run without sandbox**を選び**Allow**し、緑の旗を押します。

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-en="Radio Taiso No. 1 — Beat Matching">
+    ラジオ体操第一の拍照合
+  </title>
+  <style>
+    body {
+      font:
+        1rem/1.6 system-ui,
+        sans-serif;
+      max-width: 52rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: #15252c;
+      background: #f4f8f9;
+    }
+    h1 {
+      line-height: 1.2;
+    }
+    .language-links a[aria-current="page"] {
+      font-weight: 700;
+    }
+    button,
+    input {
+      font: inherit;
+      margin: 0.2rem;
+      min-height: 2.5rem;
+    }
+    button {
+      padding: 0.35rem 0.9rem;
+    }
+    table {
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 0.3rem 1rem 0.3rem 0;
+      border-bottom: 1px solid #beced3;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #status {
+      font-weight: 650;
+    }
+    details {
+      margin: 1rem 0;
+    }
+    #demo-panel summary {
+      width: fit-content;
+      padding: 0.3rem 0.7rem;
+      border: 1px solid #beced3;
+      border-radius: 0.35rem;
+      background: white;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    #demo-panel[open] summary {
+      background: #e7f6f2;
+    }
+    #demos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.8rem;
+      margin-top: 0.45rem;
+    }
+    #demos fieldset {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0 0.65rem 0.3rem;
+      border: 1px solid #beced3;
+      border-radius: 0.35rem;
+    }
+    #demos label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      min-height: 2rem;
+      margin-inline-end: 0.55rem;
+    }
+    #demos input {
+      min-height: 0;
+      margin: 0;
+      accent-color: #087b66;
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    .preview-pane {
+      margin: 0;
+      padding: 0.65rem;
+      border: 1px solid #beced3;
+      border-radius: 0.7rem;
+      background: white;
+    }
+    .preview-pane figcaption {
+      font-weight: 700;
+      padding: 0 0.25rem 0.45rem;
+    }
+    .preview-screen {
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: 0.45rem;
+      background: #10252e;
+      color: #e4edf0;
+    }
+    #preview,
+    #instructor,
+    #recorded-pose {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+    }
+    #pose-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .camera-feedback {
+      margin: 0.55rem 0 0;
+      line-height: 1.6;
+      block-size: 3.2em;
+      overflow: auto;
+      overflow-wrap: anywhere;
+    }
+    #recognition-status {
+      display: block;
+    }
+    #recognition-detail,
+    .recognition-note {
+      display: block;
+      color: #38535f;
+      font-size: 0.9em;
+    }
+    #results {
+      width: 100%;
+    }
+    #results td {
+      vertical-align: top;
+    }
+    .instructor-screen {
+      background: linear-gradient(#e7f6f2, #c5e9e1);
+    }
+    .instructor-cue {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.55rem;
+      margin: 0.55rem 0 0;
+    }
+    #instructor-phase {
+      border-radius: 0.3rem;
+      background: #e7f6f2;
+      color: #14554d;
+      padding: 0.15rem 0.4rem;
+    }
+    #instructor-phase[data-phase="open"] {
+      background: #087b66;
+      color: white;
+    }
+    #camera-placeholder {
+      padding: 0.45rem;
+      text-align: center;
+    }
+    @media (max-width: 30rem) {
+      .preview-grid {
+        gap: 0.45rem;
+      }
+      .preview-pane {
+        padding: 0.35rem;
+        font-size: 0.85rem;
+      }
+      .instructor-cue {
+        flex-wrap: wrap;
+        gap: 0.15rem 0.45rem;
+      }
+      #results {
+        font-size: 0.85rem;
+      }
+      #results th,
+      #results td {
+        padding-right: 0.45rem;
+      }
+    }
+  </style>
+  <nav class="language-links" aria-label="言語" data-en-label="Language">
+    <a href="?lang=ja" lang="ja" hreflang="ja" aria-current="page">日本語</a>
+    <a href="?lang=en" lang="en" hreflang="en">English</a>
+  </nav>
+  <h1 data-en="Radio Taiso No. 1 — Beat Matching">ラジオ体操第一の拍照合</h1>
+  <p
+    data-en="An unofficial motion recognition demo inspired by Exercise 2 of Radio Taiso No. 1."
+  >
+    ラジオ体操第一の第2運動を参考にした非公式の動作認識デモ。
+  </p>
+  <p
+    data-en="The demo checks when you raise both arms out to the sides. The guide runs at 1.5 seconds per beat."
+  >
+    両腕を横まで上げるタイミングを判定します。試作のお手本は1拍1.5秒です。
+  </p>
+  <p
+    data-en="Keep your shoulders and elbows in frame, with your wrists visible when you cross your arms in front. Swing your arms down, then let them swing up to the sides. If your wrists leave the frame at the sides, the demo uses your elbows."
+  >
+    肩と肘を画角に入れ、体の前で交差した手首も映る位置で行います。腕を下に振り、反動で横に上げます。横に上げたときに手首が画角から外れても、肘で横上げを確認します。
+  </p>
+  <div role="group" aria-label="体操の操作" data-en-label="Exercise controls">
+    <button id="practice" aria-pressed="false" data-en="① Watch the guide">
+      ① お手本だけ見る
+    </button>
+    <button id="capture" data-en="② Record your pose">
+      ② ポーズを撮影する
+    </button>
+    <button id="review" disabled data-en="③ Review your recording">
+      ③ 撮影したポーズを確認する
+    </button>
+  </div>
+  <div class="preview-grid">
+    <figure class="preview-pane">
+      <figcaption data-en="Animated guide">指導者のお手本</figcaption>
+      <div class="preview-screen instructor-screen">
+        <canvas
+          id="instructor"
+          width="480"
+          height="360"
+          aria-label="指導者の人形"
+        ></canvas>
+      </div>
+      <p class="instructor-cue">
+        <strong id="instructor-phase">前で腕を交差</strong>
+        <span id="instructor-beat"></span>
+      </p>
+    </figure>
+    <figure class="preview-pane">
+      <figcaption id="pose-panel-title" data-en="Camera feed">
+        カメラ映像
+      </figcaption>
+      <div id="camera-screen" class="preview-screen">
+        <span
+          id="camera-placeholder"
+          data-en="The camera feed appears when recording begins"
+          >撮影を開始すると表示します</span
+        >
+        <video id="preview" autoplay muted playsinline hidden></video>
+        <canvas
+          id="pose-overlay"
+          width="480"
+          height="360"
+          aria-hidden="true"
+          hidden
+        ></canvas>
+      </div>
+      <div id="recorded-screen" class="preview-screen" hidden>
+        <canvas
+          id="recorded-pose"
+          width="480"
+          height="360"
+          aria-label="撮影した上半身の骨格"
+          data-en-label="Recorded upper-body skeleton"
+        ></canvas>
+      </div>
+      <p id="camera-feedback" class="camera-feedback">
+        <strong id="recognition-status"></strong>
+        <span id="recognition-detail"></span>
+      </p>
+    </figure>
+  </div>
+  <details>
+    <summary data-en="Use your own audio and beat timings">
+      手元の音源と拍の時刻を使う
+    </summary>
+    <label
+      ><span data-en="Audio file">音源</span>
+      <input id="music" type="file" accept="audio/*"
+    /></label>
+    <label
+      ><span data-en="Beat timings (JSON)">拍のJSON</span>
+      <input id="cue-sheet" type="file" accept="application/json,.json"
+    /></label>
+  </details>
+  <details id="demo-panel">
+    <summary data-en="Sample skeleton data">動作確認用の骨格データ</summary>
+    <form id="demos">
+      <fieldset>
+        <legend data-en="Beat timing">拍のタイミング</legend>
+        <label
+          ><input type="radio" name="timing" value="on-time" checked /><span
+            data-en="On beat"
+            >拍どおり</span
+          ></label
+        >
+        <label
+          ><input type="radio" name="timing" value="one-beat-late" /><span
+            data-en="One beat late"
+            >一拍遅れ</span
+          ></label
+        >
+      </fieldset>
+      <fieldset>
+        <legend data-en="Camera framing">画角</legend>
+        <label
+          ><input type="radio" name="framing" value="normal" checked /><span
+            data-en="Fully in frame"
+            >通常</span
+          ></label
+        >
+        <label
+          ><input type="radio" name="framing" value="wrists-outside" /><span
+            data-en="Wrists out of frame"
+            >手首が画角外</span
+          ></label
+        >
+        <label
+          ><input type="radio" name="framing" value="elbow-outside" /><span
+            data-en="Elbow also out of frame"
+            >肘も画角外</span
+          ></label
+        >
+      </fieldset>
+    </form>
+  </details>
+  <p id="status" role="status" aria-live="polite"></p>
+  <table hidden id="results">
+    <thead>
+      <tr>
+        <th data-en="Beat">拍</th>
+        <th data-en="Result">判定</th>
+        <th data-en="Time offset">目印からの差</th>
+        <th data-en="Recognition details">認識した内容</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <a
+    id="download"
+    href="#"
+    download="radio-beat-observations.json"
+    data-en="Download observations (JSON)"
+    hidden
+    >観測のJSONを保存</a
+  >
+  <script type="module" src="./browser.mjs"></script>
+</html>

@@ -12,6 +12,8 @@ Composite TurboWarp blocks for camera and fusion applications using multiview po
 
 ## Runnable sample
 
+[**Try the pose and beat matching demo**](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/radio-beat/?lang=en). This unofficial motion recognition demo is inspired by Exercise 2 of Radio Taiso No. 1. Watch the animated guide or try the sample skeleton data without a camera. For live capture and synchronized playback, use a WebGPU-capable browser and allow camera access.
+
 [**Open the demo in TurboWarp Editor**](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-realtime-motion-capture%2Fsamples%2Fpose-protocol-roundtrip.sb3) · [Download the SB3](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/pose-protocol-roundtrip.sb3)
 
 Select **Run without sandbox**, then **Allow**, and click the green flag.

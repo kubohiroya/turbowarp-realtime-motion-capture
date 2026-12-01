@@ -110,6 +110,22 @@ test("the Pages artifact contains directly downloadable SB3 and JS files", async
     readFile(join(dir, `_site/samples/${name}/project.json`)),
     { code: "ENOENT" },
   );
+  for (const file of [
+    "index.html",
+    "browser.mjs",
+    "beat-match.mjs",
+    "controlled-frames.mjs",
+  ]) {
+    const asset = join("samples", "radio-beat", file);
+    assert.deepEqual(
+      await readFile(join(dir, "_site", asset)),
+      await readFile(join(dir, asset)),
+    );
+  }
+  await assert.rejects(
+    readFile(join(dir, "_site/samples/radio-beat/beat-match.test.mjs")),
+    { code: "ENOENT" },
+  );
 });
 
 test("sample startup settings restore previous descriptors on success and failure", async () => {

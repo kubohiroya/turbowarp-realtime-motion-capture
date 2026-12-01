@@ -19,4 +19,14 @@ for (const { name } of manifest.samples) {
     new URL(`samples/${name}.sb3`, output),
   );
 }
+const radioBeat = "samples/radio-beat/";
+await mkdir(new URL(radioBeat, output), { recursive: true });
+for (const file of [
+  "index.html",
+  "browser.mjs",
+  "beat-match.mjs",
+  "controlled-frames.mjs",
+]) {
+  await cp(new URL(radioBeat + file, root), new URL(radioBeat + file, output));
+}
 console.log("GitHub Pages artifact: _site/");
