@@ -1,4 +1,5 @@
 import {
+  createBeatMatcher,
   createPoseRecognizer,
   demoCues,
   frameMusicTimeMs,
@@ -37,6 +38,7 @@ const labels = {
   undetermined: tr("判定不能", "Unable to judge"),
   "off-beat": tr("拍との一致なし", "Off beat"),
   mixed: tr("拍ごとに異なる結果", "Mixed results"),
+  measuring: tr("計測中", "Measuring"),
 };
 const capture = document.querySelector("#capture");
 const practice = document.querySelector("#practice");
@@ -45,7 +47,8 @@ const instructorCanvas = document.querySelector("#instructor");
 const instructorPhase = document.querySelector("#instructor-phase");
 const instructorBeat = document.querySelector("#instructor-beat");
 const status = document.querySelector("#status");
-const table = document.querySelector("#results");
+const beatResults = document.querySelector("#results");
+const beatResultTemplate = document.querySelector("#beat-result-template");
 const download = document.querySelector("#download");
 const demoPanel = document.querySelector("#demo-panel");
 const demos = document.querySelector("#demos");
@@ -60,6 +63,8 @@ const cameraPlaceholder = document.querySelector("#camera-placeholder");
 const overlay = document.querySelector("#pose-overlay");
 const recognitionStatus = document.querySelector("#recognition-status");
 const recognitionDetail = document.querySelector("#recognition-detail");
+const poseFpsValue = document.querySelector("#pose-fps-value");
+const poseFpsAverage = document.querySelector("#pose-fps-average");
 const cameraArgs = {
   CAMERA_ID: "default",
   PEER_ID: "local",
@@ -254,11 +259,11 @@ function stopGuide(phase = "ready") {
   drawInstructor({ beat: 0, phase, openness: 0 });
 }
 
-function playGuide(cues, readTime, drawRecordedPose) {
+function playGuide(cues, readTime, onTime) {
   const duration = cues.beats.at(-1) + 400;
   function update(pageTimeMs) {
     const timeMs = Math.min(readTime(pageTimeMs), duration);
-    drawRecordedPose?.(timeMs);
+    onTime?.(timeMs);
     if (timeMs >= duration) {
       stopGuide("finished");
       return;
@@ -272,6 +277,11 @@ function playGuide(cues, readTime, drawRecordedPose) {
 function clearRecognition() {
   recognitionStatus.textContent = "";
   recognitionDetail.textContent = "";
+}
+
+function showFps(fps, average = false) {
+  poseFpsValue.textContent = fps === undefined ? "—" : fps.toFixed(1);
+  poseFpsAverage.hidden = !average || fps === undefined;
 }
 
 function setPosePanel(showRecording) {
@@ -382,8 +392,105 @@ function appendRecognitionNote(element, text) {
   element.append(note);
 }
 
-function show(observations, cues, source) {
-  const result = matchBeats(observations, cues);
+const beatTimeFormat = new Intl.NumberFormat(document.documentElement.lang, {
+  maximumFractionDigits: 3,
+});
+
+function setupBeatRows({ beats, openings }) {
+  const rows = openings.map((index) => {
+    const row = beatResultTemplate.content.firstElementChild.cloneNode(true);
+    const seconds = beatTimeFormat.format(beats[index] / 1000);
+    row.querySelector(".beat-name").textContent = beatLabel(index + 1);
+    row.querySelector(".beat-time").textContent = tr(
+      `${seconds}秒`,
+      `${seconds} s`,
+    );
+    const verdict = row.querySelector(".beat-verdict");
+    verdict.textContent = tr("未計測", "Awaiting measurement");
+    return {
+      row,
+      verdict,
+      offset: row.querySelector(".beat-offset"),
+      details: row.querySelector(".beat-details"),
+    };
+  });
+  beatResults.replaceChildren(...rows.map(({ row }) => row));
+  return rows;
+}
+
+function updateBeatRow({ row, verdict, offset, details }, cue) {
+  row.dataset.result = cue.status;
+  const label = labels[cue.status];
+  const text =
+    cue.provisional && cue.status !== "measuring"
+      ? tr(`${label}（暫定）`, `${label} (provisional)`)
+      : label;
+  if (verdict.textContent !== text) verdict.textContent = text;
+  offset.textContent =
+    cue.offsetMs === undefined
+      ? ""
+      : `${cue.offsetMs > 0 ? "+" : ""}${cue.offsetMs} ms`;
+  const { evidence } = cue;
+  details.textContent = "";
+  if (evidence.frames) {
+    details.textContent = tr(
+      `人物を検出 ${evidence.detectedFrames}/${evidence.frames}フレーム`,
+      `Person detected in ${evidence.detectedFrames}/${evidence.frames} frames`,
+    );
+  }
+  if (evidence.openFrames) {
+    appendRecognitionNote(
+      details,
+      tr(
+        `両腕を横に上げた形 ${evidence.openFrames}フレーム`,
+        `Arms raised to the sides in ${evidence.openFrames} frames`,
+      ),
+    );
+  }
+  const elbowSupport = describeElbowSupport(evidence);
+  if (elbowSupport) appendRecognitionNote(details, elbowSupport);
+  const support = describeJointSupport(evidence);
+  if (support) appendRecognitionNote(details, support);
+  if (evidence.reason) {
+    const reason = describeReason(evidence.reason, evidence.missingJoints);
+    appendRecognitionNote(
+      details,
+      evidence.frames
+        ? tr(
+            `${reason}（判定に使えた骨格 ${evidence.usableFrames}/${evidence.frames}）`,
+            `${reason} (${evidence.usableFrames}/${evidence.frames} usable frames)`,
+          )
+        : reason,
+    );
+  }
+}
+
+function liveBeatUpdater(cues, matcher) {
+  const rows = setupBeatRows(cues);
+  let firstUnsettled = 0;
+  let currentBeat = -1;
+  let lastUpdate = -Infinity;
+  return (timeMs) => {
+    const beat = cues.beats.findLastIndex((time) => time <= timeMs);
+    if (beat === currentBeat && timeMs - lastUpdate < 125) return;
+    currentBeat = beat;
+    lastUpdate = timeMs;
+    for (let i = firstUnsettled; cues.openings[i] <= beat; i += 1) {
+      const cue = matcher.resultForBeat(cues.openings[i], true);
+      updateBeatRow(rows[i], cue);
+      if (!cue.provisional) firstUnsettled = i + 1;
+    }
+  };
+}
+
+setupBeatRows(demoCues);
+
+function show(
+  observations,
+  cues,
+  source,
+  result = matchBeats(observations, cues),
+) {
   const recognized = result.cues.some(({ evidence }) => evidence.openFrames)
     ? tr("両腕を横に上げた形を検出", "Both arms raised to the sides")
     : result.cues.some(({ evidence }) => evidence.detectedFrames)
@@ -395,53 +502,8 @@ function show(observations, cues, source) {
       : "";
   const verdict = `${labels[result.status]}${summary}`;
   status.textContent = tr(`${verdict}（${source}）`, `${verdict} (${source})`);
-  table.hidden = false;
-  table.tBodies[0].replaceChildren(
-    ...result.cues.map((cue) => {
-      const row = document.createElement("tr");
-      for (const text of [
-        beatLabel(cue.beat),
-        labels[cue.status],
-        cue.offsetMs === undefined ? "—" : `${cue.offsetMs} ms`,
-      ]) {
-        row.insertCell().textContent = text;
-      }
-      const { evidence } = cue;
-      const details = row.insertCell();
-      if (evidence.frames) {
-        details.textContent = tr(
-          `人物を検出 ${evidence.detectedFrames}/${evidence.frames}フレーム`,
-          `Person detected in ${evidence.detectedFrames}/${evidence.frames} frames`,
-        );
-      }
-      if (evidence.openFrames) {
-        appendRecognitionNote(
-          details,
-          tr(
-            `両腕を横に上げた形 ${evidence.openFrames}フレーム`,
-            `Arms raised to the sides in ${evidence.openFrames} frames`,
-          ),
-        );
-      }
-      const elbowSupport = describeElbowSupport(evidence);
-      if (elbowSupport) appendRecognitionNote(details, elbowSupport);
-      const support = describeJointSupport(evidence);
-      if (support) appendRecognitionNote(details, support);
-      if (evidence.reason) {
-        const reason = describeReason(evidence.reason, evidence.missingJoints);
-        appendRecognitionNote(
-          details,
-          evidence.frames
-            ? tr(
-                `${reason}（判定に使えた骨格 ${evidence.usableFrames}/${evidence.frames}）`,
-                `${reason} (${evidence.usableFrames}/${evidence.frames} usable frames)`,
-              )
-            : reason,
-        );
-      }
-      return row;
-    }),
-  );
+  const rows = setupBeatRows(cues);
+  result.cues.forEach((cue, index) => updateBeatRow(rows[index], cue));
   saved = { source, cues, observations, result };
   download.hidden = false;
 }
@@ -532,8 +594,9 @@ review.onclick = () => {
   demoPanel.open = false;
   stopGuide();
   setPosePanel(true);
-  const { observations, cues, source } = recording;
-  show(observations, cues, source);
+  const { observations, cues, source, result, fps } = recording;
+  show(observations, cues, source, result);
+  showFps(fps, true);
 
   const frames = [...observations].sort(
     (a, b) => a.musicTimeMs - b.musicTimeMs,
@@ -753,7 +816,8 @@ capture.onclick = async () => {
   );
   recognitionDetail.textContent = "";
   for (const group of demoGroups) group.disabled = true;
-  table.hidden = true;
+  setupBeatRows(demoCues);
+  showFps();
   download.hidden = true;
   status.textContent = tr(
     "カメラと推論モデルを準備しています。",
@@ -762,6 +826,7 @@ capture.onclick = async () => {
   let audio;
   let motion;
   let previewLease;
+  let track;
   const observations = [];
   const recognizePose = createPoseRecognizer();
   const frameTimeSources = new Set();
@@ -776,7 +841,9 @@ capture.onclick = async () => {
     }
     audio = new AudioContext();
     await audio.resume();
-    const track = await readTrack(audio);
+    track = await readTrack(audio);
+    const matcher = createBeatMatcher(track.cues);
+    const updateLiveBeats = liveBeatUpdater(track.cues, matcher);
     libraries ??= setupLibraries().catch((error) => {
       libraries = undefined;
       throw error;
@@ -813,24 +880,35 @@ capture.onclick = async () => {
 
     const start = audio.currentTime + guideLeadInMs / 1000;
     scheduleTrack(audio, track, start);
-    playGuide(track.cues, (pageTimeMs) => {
-      const timestamp = audio.getOutputTimestamp();
-      return timestamp.performanceTime > 0
-        ? pageMusicTimeMs(pageTimeMs, timestamp, start)
-        : (audio.currentTime - start) * 1000;
-    });
+    playGuide(
+      track.cues,
+      (pageTimeMs) => {
+        const timestamp = audio.getOutputTimestamp();
+        return timestamp.performanceTime > 0
+          ? pageMusicTimeMs(pageTimeMs, timestamp, start)
+          : (audio.currentTime - start) * 1000;
+      },
+      updateLiveBeats,
+    );
     status.textContent = tr(
       "計測中。指導者のお手本に合わせて動いてください。",
       "Recording. Follow the animated guide.",
     );
     let sequence = warmupFrame.sequence;
     const end = start + track.cues.beats.at(-1) / 1000 + 0.4;
+    const captureStartedAt = performance.now();
+    let fpsWindowStart = captureStartedAt;
+    let fpsWindowFrames = 0;
+    let completedFrames = 0;
     while (audio.currentTime < end) {
       await motion.inferPoseCameraAtFrameTime(cameraArgs);
+      const completedAt = performance.now();
       const json = motion.poseCameraFrame2D(cameraArgs);
       const frame = json && JSON.parse(json);
       if (frame && frame.sequence > sequence) {
         sequence = frame.sequence;
+        completedFrames += 1;
+        fpsWindowFrames += 1;
         drawFrame(overlay, frame, recognizePose(frame));
         const stamp = audio.getOutputTimestamp();
         if (stamp.performanceTime > 0) {
@@ -840,15 +918,25 @@ capture.onclick = async () => {
             stamp,
             start,
           );
-          if (Number.isFinite(musicTimeMs))
-            observations.push({ frame, musicTimeMs });
+          if (Number.isFinite(musicTimeMs)) {
+            const observation = { frame, musicTimeMs };
+            observations.push(observation);
+            matcher.add(observation);
+          }
           const stats = JSON.parse(motion.poseCameraStatusJson(cameraArgs));
           if (stats.frameTimeSource)
             frameTimeSources.add(stats.frameTimeSource);
         }
       }
+      if (completedAt - fpsWindowStart >= 1000) {
+        showFps((fpsWindowFrames * 1000) / (completedAt - fpsWindowStart));
+        fpsWindowStart = completedAt;
+        fpsWindowFrames = 0;
+      }
       await nextFrame();
     }
+    const fps =
+      (completedFrames * 1000) / (performance.now() - captureStartedAt);
     if (!observations.length)
       throw new Error(
         tr(
@@ -868,14 +956,24 @@ capture.onclick = async () => {
       `最後の映像　${recognitionStatus.textContent}`,
       `Last frame: ${recognitionStatus.textContent}`,
     );
-    show(observations, track.cues, sourceLabel);
-    recording = { observations, cues: track.cues, source: sourceLabel };
+    const result = matcher.result();
+    show(observations, track.cues, sourceLabel, result);
+    showFps(fps, true);
+    recording = {
+      observations,
+      cues: track.cues,
+      source: sourceLabel,
+      result,
+      fps,
+    };
     cameraPlaceholder.textContent = tr(
       "撮影が完了しました",
       "Recording complete",
     );
   } catch (error) {
     stopGuide();
+    setupBeatRows(track?.cues ?? demoCues);
+    showFps();
     if (overlay.hidden) clearRecognition();
     cameraPlaceholder.textContent = tr(
       "撮影を開始すると表示します",
@@ -907,6 +1005,7 @@ function showDemo() {
   const choices = new FormData(demos);
   const timing = choices.get("timing");
   const framing = choices.get("framing");
+  showFps();
   show(controlledFrames(timing, { framing }), demoCues, demoSource);
 }
 
@@ -916,11 +1015,13 @@ demoPanel.addEventListener("toggle", () => {
     showDemo();
   } else if (!capture.disabled && saved?.source === demoSource) {
     if (recording) {
-      show(recording.observations, recording.cues, recording.source);
+      const { observations, cues, source, result, fps } = recording;
+      show(observations, cues, source, result);
+      showFps(fps, true);
     } else {
       saved = undefined;
       status.textContent = "";
-      table.hidden = true;
+      setupBeatRows(demoCues);
       download.hidden = true;
     }
   }

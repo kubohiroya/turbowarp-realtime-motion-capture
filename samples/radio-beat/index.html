@@ -10,7 +10,7 @@
       font:
         1rem/1.6 system-ui,
         sans-serif;
-      max-width: 52rem;
+      max-width: 80rem;
       margin: 2rem auto;
       padding: 0 1rem;
       color: #15252c;
@@ -31,21 +31,15 @@
     button {
       padding: 0.35rem 0.9rem;
     }
-    table {
-      border-collapse: collapse;
-      margin: 1rem 0;
-    }
-    th,
-    td {
-      text-align: left;
-      padding: 0.3rem 1rem 0.3rem 0;
-      border-bottom: 1px solid #beced3;
-    }
     [hidden] {
       display: none !important;
     }
     #status {
       font-weight: 650;
+      margin: 0 0 0.55rem;
+    }
+    #status:empty {
+      display: none;
     }
     details {
       margin: 1rem 0;
@@ -89,7 +83,7 @@
     }
     .preview-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1rem;
       margin: 1rem 0;
     }
@@ -100,7 +94,10 @@
       border-radius: 0.7rem;
       background: white;
     }
-    .preview-pane figcaption {
+    .preview-pane figcaption,
+    .preview-pane h2 {
+      margin: 0;
+      font-size: 1em;
       font-weight: 700;
       padding: 0 0.25rem 0.45rem;
     }
@@ -145,11 +142,57 @@
       color: #38535f;
       font-size: 0.9em;
     }
-    #results {
-      width: 100%;
+    .pose-fps {
+      margin: 0.45rem 0 0;
+      padding: 0.35rem 0.55rem;
+      background: #eef4f5;
+      border-radius: 0.35rem;
     }
-    #results td {
-      vertical-align: top;
+    #pose-fps-value,
+    .beat-time,
+    .beat-offset {
+      font-variant-numeric: tabular-nums;
+    }
+    #results {
+      display: grid;
+      gap: 0.45rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .beat-result {
+      padding: 0.45rem 0.65rem;
+      border: 1px solid #d6e1e4;
+      border-radius: 0.45rem;
+      background: #f4f8f9;
+      overflow-wrap: anywhere;
+    }
+    .beat-result[data-result="on-time"] {
+      border-color: #a4d5c9;
+      background: #e7f6f2;
+    }
+    .beat-result[data-result="one-beat-late"],
+    .beat-result[data-result="off-beat"] {
+      border-color: #e7d3a8;
+      background: #fbf5e7;
+    }
+    .beat-result-heading {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.15rem 0.55rem;
+    }
+    .beat-time,
+    .beat-offset {
+      color: #38535f;
+      font-size: 0.9em;
+    }
+    .beat-offset:not(:empty) {
+      margin-inline-start: 0.5rem;
+    }
+    #download {
+      display: inline-block;
+      margin: 0.55rem 0 0;
     }
     .instructor-screen {
       background: linear-gradient(#e7f6f2, #c5e9e1);
@@ -175,24 +218,21 @@
       padding: 0.45rem;
       text-align: center;
     }
-    @media (max-width: 30rem) {
+    @media (max-width: 58rem) {
       .preview-grid {
-        gap: 0.45rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .preview-pane {
-        padding: 0.35rem;
-        font-size: 0.85rem;
+      .results-pane {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 36rem) {
+      .preview-grid {
+        grid-template-columns: minmax(0, 1fr);
       }
       .instructor-cue {
         flex-wrap: wrap;
         gap: 0.15rem 0.45rem;
-      }
-      #results {
-        font-size: 0.85rem;
-      }
-      #results th,
-      #results td {
-        padding-right: 0.45rem;
       }
     }
   </style>
@@ -275,7 +315,40 @@
         <strong id="recognition-status"></strong>
         <span id="recognition-detail"></span>
       </p>
+      <p class="pose-fps">
+        <span data-en="Pose recognition FPS">ポーズ認識 FPS</span>
+        <strong id="pose-fps-value">—</strong>
+        <span id="pose-fps-average" data-en="(Recording average)" hidden
+          >（撮影平均）</span
+        >
+      </p>
     </figure>
+    <section class="preview-pane results-pane" aria-labelledby="results-title">
+      <h2 id="results-title" data-en="Beat-by-beat results">
+        時系列の計測結果
+      </h2>
+      <p id="status" role="status"></p>
+      <ol id="results" role="list"></ol>
+      <template id="beat-result-template">
+        <li class="beat-result">
+          <div class="beat-result-heading">
+            <strong class="beat-name"></strong>
+            <span class="beat-time"></span>
+          </div>
+          <span class="beat-verdict" aria-live="polite"></span>
+          <span class="beat-offset"></span>
+          <div class="beat-details"></div>
+        </li>
+      </template>
+      <a
+        id="download"
+        href="#"
+        download="radio-beat-observations.json"
+        data-en="Download observations (JSON)"
+        hidden
+        >観測のJSONを保存</a
+      >
+    </section>
   </div>
   <details>
     <summary data-en="Use your own audio and beat timings">
@@ -331,25 +404,5 @@
       </fieldset>
     </form>
   </details>
-  <p id="status" role="status" aria-live="polite"></p>
-  <table hidden id="results">
-    <thead>
-      <tr>
-        <th data-en="Beat">拍</th>
-        <th data-en="Result">判定</th>
-        <th data-en="Time offset">目印からの差</th>
-        <th data-en="Recognition details">認識した内容</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-  <a
-    id="download"
-    href="#"
-    download="radio-beat-observations.json"
-    data-en="Download observations (JSON)"
-    hidden
-    >観測のJSONを保存</a
-  >
   <script type="module" src="./browser.mjs"></script>
 </html>

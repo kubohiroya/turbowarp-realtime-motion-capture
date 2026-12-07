@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createBeatMatcher,
   createPoseRecognizer,
   demoBeatMs,
   demoCues,
@@ -34,6 +35,41 @@ for (const [timing, framing, expectedStatus, expectedOffset] of [
     }
   });
 }
+
+test("shows a provisional result as each opening is observed during recording", () => {
+  for (const timing of ["on-time", "one-beat-late"]) {
+    const observations = controlledFrames(timing);
+    const matcher = createBeatMatcher(demoCues);
+    let cursor = 0;
+    function advance(timeMs) {
+      while (observations[cursor]?.musicTimeMs <= timeMs) {
+        matcher.add(observations[cursor++]);
+      }
+    }
+    for (const index of demoCues.openings) {
+      const targetMs = demoCues.beats[index];
+      advance(targetMs + 120);
+      const atTarget = matcher.resultForBeat(index, true);
+      assert.equal(atTarget.provisional, true);
+      assert.equal(
+        atTarget.status,
+        timing === "on-time" ? "on-time" : "measuring",
+      );
+
+      advance(demoCues.beats[index + 1] + 120);
+      const atNextBeat = matcher.resultForBeat(index, true);
+      assert.equal(atNextBeat.status, timing);
+      assert.equal(atNextBeat.provisional, true);
+
+      advance(demoCues.beats[index + 1] + 750);
+      const settled = matcher.resultForBeat(index, true);
+      assert.equal(settled.status, timing);
+      assert.equal(settled.provisional, undefined);
+    }
+    advance(Infinity);
+    assert.deepEqual(matcher.result(), matchBeats(observations, demoCues));
+  }
+});
 
 test("does not turn a sustained open pose or a repeated frame into an opening", () => {
   const samples = controlledFrames("on-time");
