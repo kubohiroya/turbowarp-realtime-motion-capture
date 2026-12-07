@@ -246,7 +246,9 @@ function hasCoverage(samples, start, end) {
 }
 
 function cueEvidence(samples, start, end) {
-  const frames = samples.filter(({ time }) => time >= start && time <= end);
+  const first = samples.findLastIndex(({ time }) => time < start) + 1;
+  const pastLast = samples.findLastIndex(({ time }) => time <= end) + 1;
+  const frames = samples.slice(first, pastLast);
   const visible = frames.filter(({ score }) => score !== null);
   const coverage = hasCoverage(visible, start, end);
   const reliable = visible.filter(
@@ -286,8 +288,19 @@ function cueEvidence(samples, start, end) {
   };
 }
 
-/** Compare timed PoseFrame2D observations against one track's authored beat positions. */
-export function matchBeats(observations, cueSheet) {
+function beatMatchWindow(beats, index) {
+  const expected = beats[index];
+  const nextBeat = beats[index + 1];
+  const tolerance = Math.min(
+    150,
+    (nextBeat - expected) / 4,
+    (expected - beats[index - 1]) / 4,
+    ((beats[index + 2] ?? Infinity) - nextBeat) / 4,
+  );
+  return { start: expected - tolerance, end: nextBeat + tolerance, tolerance };
+}
+
+export function createBeatMatcher(cueSheet) {
   const { beats, openings } = readCueSheet(cueSheet);
   const firstRelevantBeat = beats[openings[0] - 1];
   const samples = [];
@@ -301,7 +314,7 @@ export function matchBeats(observations, cueSheet) {
   let preceding;
   let candidate;
 
-  for (const { frame, musicTimeMs } of observations) {
+  function add({ frame, musicTimeMs }) {
     if (
       frame?.schema !== poseSchema ||
       ![1, 2].includes(frame.version) ||
@@ -314,7 +327,7 @@ export function matchBeats(observations, cueSheet) {
       frame.captureTimestampUs <= lastCapture ||
       musicTimeMs <= (samples.at(-1)?.time ?? -Infinity)
     )
-      continue;
+      return;
     sequence = frame.sequence;
     lastCapture = frame.captureTimestampUs;
     const recognition = recognizePose(frame);
@@ -344,7 +357,7 @@ export function matchBeats(observations, cueSheet) {
     if (score === null) {
       preceding = undefined;
       candidate = undefined;
-      continue;
+      return;
     }
     lastUsable = musicTimeMs;
     const { armPose, canConfirmMovement, elbowJoints } = recognition;
@@ -384,23 +397,26 @@ export function matchBeats(observations, cueSheet) {
     preceding = { time: musicTimeMs, score, elbowSource };
   }
 
-  const cues = openings.map((index) => {
+  function resultForBeat(index, live = false) {
     const expected = beats[index];
     const nextBeat = beats[index + 1];
-    const beatDuration = nextBeat - expected;
-    const followingGap = (beats[index + 2] ?? Infinity) - nextBeat;
-    const tolerance = Math.min(
-      150,
-      beatDuration / 4,
-      (expected - beats[index - 1]) / 4,
-      followingGap / 4,
-    );
-    const start = expected - tolerance;
-    const end = nextBeat + tolerance;
-    const evidence = cueEvidence(samples, start, end);
-    const base = { beat: index + 1, expectedMs: expected, evidence };
-    if (!evidence.coverage) return { ...base, status: "undetermined" };
+    const { start, end, tolerance } = beatMatchWindow(beats, index);
+    const throughMs = live ? (samples.at(-1)?.time ?? -Infinity) : Infinity;
+    // An interpolated event near the end can need later frames to confirm it.
+    const provisional =
+      throughMs < end + 2 * maximumFrameGapMs + weakMovementConfirmationMs;
+    const evidence = cueEvidence(samples, start, Math.min(end, throughMs));
+    const base = {
+      beat: index + 1,
+      expectedMs: expected,
+      evidence,
+      ...(provisional && { provisional: true }),
+    };
+    if (!evidence.coverage)
+      return { ...base, status: provisional ? "measuring" : "undetermined" };
     const matches = events.filter((time) => time >= start && time <= end);
+    if (provisional && matches.length !== 1)
+      return { ...base, status: "measuring" };
     if (!matches.length && !evidence.reliableCoverage) {
       return {
         ...base,
@@ -422,9 +438,22 @@ export function matchBeats(observations, cueSheet) {
       observedMs: Math.round(observed),
       offsetMs: Math.round(observed - expected),
     };
-  });
-  const statuses = new Set(cues.map(({ status }) => status));
-  return { status: statuses.size === 1 ? cues[0].status : "mixed", cues };
+  }
+
+  function result() {
+    const cues = openings.map((index) => resultForBeat(index));
+    const statuses = new Set(cues.map(({ status }) => status));
+    return { status: statuses.size === 1 ? cues[0].status : "mixed", cues };
+  }
+
+  return { add, resultForBeat, result };
+}
+
+/** Compare timed PoseFrame2D observations against one track's authored beat positions. */
+export function matchBeats(observations, cueSheet) {
+  const matcher = createBeatMatcher(cueSheet);
+  for (const observation of observations) matcher.add(observation);
+  return matcher.result();
 }
 
 const ease = (progress) => progress * progress * (3 - 2 * progress);
