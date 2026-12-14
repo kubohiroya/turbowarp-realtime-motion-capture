@@ -52,6 +52,22 @@ globalThis.__TWMP_POSE_MODEL__ = { modelJson, weights: [shard1, shard2, shard3] 
 設定されているのに形が正しくない場合は、TF Hubへ戻らずに`model-load-failed`でpipelineを止めます。
 オフラインの会場で、無いnetworkを待ち続けて理由が分からない、ということを避けるためです。
 
+### frame syncとcalibration profileの委譲
+
+起動時固定のflagがもう2つあります（既定はどちらもOFF）。この拡張の一部を、いまはそれを持つ兄弟拡張へ引き渡します。ほかのflagと同じく`__TWMP_FEATURE_FLAGS__`に入れます。
+
+```js
+globalThis.__TWMP_FEATURE_FLAGS__ = {
+  timeSpaceSyncDelegateV1: true,   // frame syncのpatternとdecoder -> Time Space Sync
+  cameraCalibrationDelegateV1: true, // calibration profile -> Camera Source
+};
+```
+
+- `timeSpaceSyncDelegateV1`は、既存の`frameSyncPatternV1`のblock（patternの表示・非表示、decoderの開始・再校正・停止、状態・error・観測・timestampのreporter）を、turbowarp-time-space-syncのruntime capabilityで答えます。既存のprojectはそのまま動きます。先にTime Space Syncを読み込み、`opticalTimeSyncV1`をONにしてください。このflagのときだけ、`acknowledge that the frame sync pattern flashes`（これを実行しないとTime Space Syncはpatternを表示しません）と`set frame sync display refresh to [REFRESH_US] us`（patternを別のコンピューターが表示する場合に必要。更新間隔が分からないあいだdecoderは開始を拒否します）の2つのblockが加わります。decode rateのreporterは常に`0`を返し、decoderを再校正するとcameraはいったん解放されて取り直されます。`frameSyncPatternV1`がOFFでも、旧blockはpaletteに残ります。
+- `cameraCalibrationDelegateV1`は、calibration profileをCamera Sourceの共有registryに置きます。`import CameraCalibration v1`、妥当性の確認、`camera calibration ready?`、`CameraCalibration v1 JSON`がそれを使います。校正の実行（開始・sample・solve）は、この拡張自身のOpenCV経路のままです。Camera Sourceを読み込んでください。このflagだけでも校正のblockは表示されます。
+
+同じ経路を持つflagと委譲のflagは同時にONにできません。`frameSyncPatternV1`と`timeSpaceSyncDelegateV1`、`cameraCalibrationV1`と`cameraCalibrationDelegateV1`です。同じcameraを2回leaseし、overlayを2枚描いてしまうため、拡張を構築するときにOFFにすべきflagの名前を添えて例外を投げます。兄弟拡張が読み込まれていないときは、旧経路へ戻らず、委譲したblockがerrorを報告します。
+
 ## Runtime依存関係
 
 | 機能                     | 必要なprovider                | Runtime境界                            |

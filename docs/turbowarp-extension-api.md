@@ -54,6 +54,22 @@ globalThis.__TWMP_POSE_MODEL__ = { modelJson, weights: [shard1, shard2, shard3] 
 A value that is set but malformed stops the pipeline with `model-load-failed` rather than falling back
 to TF Hub, so an offline venue is told why instead of waiting on a network it does not have.
 
+### Delegating frame sync and calibration profiles
+
+Two more startup flags, also OFF by default, hand part of this extension to a sibling extension that now owns it. Set them in `__TWMP_FEATURE_FLAGS__` together with the others:
+
+```js
+globalThis.__TWMP_FEATURE_FLAGS__ = {
+  timeSpaceSyncDelegateV1: true,   // frame sync pattern and decoder -> Time Space Sync
+  cameraCalibrationDelegateV1: true, // calibration profiles -> Camera Source
+};
+```
+
+- `timeSpaceSyncDelegateV1` answers the existing `frameSyncPatternV1` blocks (show and hide the pattern, start, calibrate and stop the decoder, state, error, observation and timestamp reporters) with turbowarp-time-space-sync's runtime capability, so existing projects keep working. Load Time Space Sync and turn on its `opticalTimeSyncV1` first. It adds two blocks that appear only with this flag: `acknowledge that the frame sync pattern flashes` (Time Space Sync will not show the pattern without it) and `set frame sync display refresh to [REFRESH_US] us` (needed when the pattern is shown from another computer; the decoder refuses to start while the refresh interval is unknown). The decode rate reporter always returns `0`, and the camera is released and taken again when the decoder is calibrated again. The old blocks stay in the palette even if `frameSyncPatternV1` is off.
+- `cameraCalibrationDelegateV1` keeps the calibration profile in Camera Source's shared registry: `import CameraCalibration v1`, the validity check, `camera calibration ready?` and `CameraCalibration v1 JSON` use it. Running a calibration (start, sample, solve) still uses this extension's own OpenCV path. Camera Source must be loaded. The calibration blocks also appear with only this flag.
+
+A flag and the delegate of the same path cannot be on together: `frameSyncPatternV1` with `timeSpaceSyncDelegateV1`, or `cameraCalibrationV1` with `cameraCalibrationDelegateV1`. They would lease one camera twice and draw two overlays, so the extension throws when it is built, naming the flag to turn off. If the sibling extension is missing, the delegated blocks report an error instead of falling back to the old path.
+
 ## Runtime dependencies
 
 | Feature                  | Required provider             | Runtime boundary                        |
