@@ -50,7 +50,7 @@
   "scripts": {
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
-    "build": "vite build && npm run build:editor",
+    "build": "vite build && node scripts/build-samples.mjs --variant && npm run build:editor",
     "lint": "eslint config src tests scripts vite.config.ts",
     "format": "prettier --write config src tests scripts vite.config.ts",
     "format:check": "prettier --check config src tests scripts vite.config.ts",
@@ -164,6 +164,21 @@
           }
         }
       ]
-    }
+    },
+    "catalog": [
+      {
+        "artifact": "dist/turbowarp-realtime-motion-capture.js",
+        "variants": [
+          "dist/turbowarp-realtime-motion-capture.startup-flags.js"
+        ],
+        "dependencies": [
+          "kubohiroyacamerasource",
+          "kubohiroyatimespacesync",
+          "turbowarpaframe",
+          "kubohiroyazxing",
+          "kubohiroyawebrtc"
+        ]
+      }
+    ]
   }
 }
