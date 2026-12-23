@@ -28,8 +28,27 @@
 #extension-block-reference code{white-space:pre-wrap}
 #extension-block-reference a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 </style>
+  <link rel="alternate" hreflang="en" href="https://kubohiroya.github.io/turbowarp-realtime-motion-capture/">
+  <link rel="alternate" hreflang="ja" href="https://kubohiroya.github.io/turbowarp-realtime-motion-capture/ja/">
+  <link rel="stylesheet" href="./assets/package-overview.css">
 </head>
-<body><p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (103 blocks)</a></p>
+<body>
+<section class="package-overview" data-package-overview aria-labelledby="overview-purpose">
+  <div class="overview-panel">
+    <p class="overview-name">Motion Capture</p>
+    <h2 class="overview-purpose" id="overview-purpose">Capture body poses.</h2>
+    <div class="overview-example" role="img" aria-label="Represent a pose with joint positions. The sample checks encoding and decoding a fixed pose frame without a camera.">
+      <span class="overview-value">Person</span>
+      <span aria-hidden="true">→</span>
+      <span class="overview-value overview-result">Joints</span>
+    </div>
+  </div>
+</section>
+<div class="package-overview-guide">
+  <p>Represent a pose with joint positions. The sample checks encoding and decoding a fixed pose frame without a camera.</p>
+  <p><a href="https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=en&amp;project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-realtime-motion-capture%2Fsamples%2Fpose-protocol-roundtrip.sb3">Try in the editor</a> · <a href="https://github.com/kubohiroya/turbowarp-realtime-motion-capture/blob/main/README.md">Usage and requirements</a></p>
+</div>
+<p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (103 blocks)</a></p>
   <h1>TurboWarp Realtime Motion Capture</h1>
   <p>Composite blocks for realtime motion capture camera and fusion applications.</p>
 
@@ -210,7 +229,6 @@ globalThis.__TWMP_QR_CONFIG__ = {errorCorrectionLevel: "M"};</code></pre>
 <!-- END COMPLETE BLOCK REFERENCE -->
 <!-- The shared TurboWarp Plus header. It inserts itself at the top of the
      page in a shadow root, so it cannot disturb the styles below. -->
-<script type="module"
-        src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-plus-site-header@0.2.1/dist/auto.js"></script>
 <section id="runnable-sample"><h2>Runnable sample / 実行できるサンプル</h2><p><a href="https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-realtime-motion-capture%2Fsamples%2Fpose-protocol-roundtrip.sb3">Open in TurboWarp Editor</a> · <a href="https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/pose-protocol-roundtrip.sb3">Download SB3</a></p><p>Valid and roundtrip equal are true; schema is pose-frame-2d, version 1.</p></section></body>
 </html>
