@@ -18,9 +18,9 @@ multiview pose estimationを使うcamera／fusion application向けの複合Turb
 
 [**ポーズと拍の照合デモを試す**](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/radio-beat/?lang=ja)。ラジオ体操第一の第2運動を参考にした非公式の動作認識デモです。カメラなしでお手本や動作確認用の骨格データを試せます。撮影と同期再生にはWebGPU対応のブラウザーとカメラへのアクセス許可が必要です。
 
-[**TurboWarp Editorでデモを開く**](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-realtime-motion-capture%2Fsamples%2Fpose-protocol-roundtrip.sb3) · [SB3をダウンロード](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/pose-protocol-roundtrip.sb3)
+[**TurboWarp Plus Editorでデモを開く**](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=ja&project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-realtime-motion-capture%2Fsamples%2Fpose-protocol-roundtrip.sb3) · [SB3をダウンロード](https://kubohiroya.github.io/turbowarp-realtime-motion-capture/samples/pose-protocol-roundtrip.sb3)
 
-**Run without sandbox**を選び**Allow**し、緑の旗を押します。
+緑の旗を押します。
 入力検証と往復一致がtrue、schemaがtwrmc/pose-frame-2d、versionが1になります。固定の人物0人の仕様適合PoseFrame2D v1 JSONを使います。カメラ・WebGPU・外部機器・認証情報は不要です。
 
 このサンプルの起動設定だけを拡張構築中に有効にし、直後に元のglobal descriptorへ復元します。本体の既定OFFは変更しません。
