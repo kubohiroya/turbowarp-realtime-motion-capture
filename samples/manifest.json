@@ -6,7 +6,8 @@
     "unsandboxed": true,
     "startupFlags": {
       "__TWMP_FEATURE_FLAGS__": {
-        "protocolV1Codec": true
+        "protocolV1Codec": true,
+        "webgpuMoveNetMultiPose": true
       }
     }
   },

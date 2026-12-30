@@ -23,7 +23,7 @@ multiview pose estimationを使うcamera／fusion application向けの複合Turb
 緑の旗を押します。
 入力検証と往復一致がtrue、schemaがtwrmc/pose-frame-2d、versionが1になります。固定の人物0人の仕様適合PoseFrame2D v1 JSONを使います。カメラ・WebGPU・外部機器・認証情報は不要です。
 
-このサンプルの起動設定だけを拡張構築中に有効にし、直後に元のglobal descriptorへ復元します。本体の既定OFFは変更しません。
+このサンプルは、JSONの検証と姿勢推定のブロックを有効にした版を使います。起動設定は拡張構築中だけ有効にし、直後に元のglobal descriptorへ復元します。本体の既定OFFは変更しません。
 
 元データと期待結果: [`samples/README.md`](samples/README.md).
 `pnpm run samples:build` / `pnpm run samples:check` / `pnpm run pages:build`
@@ -58,7 +58,7 @@ custom extensionとして読み込みます。通常の順序はCamera Source、
 version固定CDN URL:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.14.1/dist/turbowarp-realtime-motion-capture.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.15.0/dist/turbowarp-realtime-motion-capture.js
 ```
 
 npm packageが公開するのはbrowser向けstandalone bundle、schema、文書です。Composition APIは
@@ -77,6 +77,13 @@ globalThis.__TWMP_FEATURE_FLAGS__ = {
 ```
 
 省略した機能は無効です。変更後はeditorと拡張を再読み込みしてください。
+
+設定せずに姿勢推定を使うときは、代わりに次のbundleを読み込みます。`webgpuMoveNetMultiPose`と
+`protocolV1Codec`だけが有効です。先にCamera Sourceを読み込んでください。
+
+```text
+https://cdn.startup-flags.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.15.0/dist/turbowarp-realtime-motion-capture.startup-flags.js
+```
 
 ```text
 prepare offer QR for peer [camera-1]

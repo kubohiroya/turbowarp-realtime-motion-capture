@@ -23,7 +23,7 @@ Composite TurboWarp blocks for camera and fusion applications using multiview po
 Click the green flag.
 Valid and roundtrip equal are true; schema is pose-frame-2d, version 1. A fixed, schema-valid PoseFrame2D v1 with zero detected people is encoded and decoded. No camera, WebGPU, external hardware, or credentials are required.
 
-This sample enables only its listed startup flag while constructing the extension, then restores the original global descriptor. The extension defaults remain OFF.
+This sample uses the prebuilt bundle with the protocol and pose estimation blocks. It enables their startup flags while constructing the extension, then restores the original global descriptor. The extension defaults remain OFF.
 
 Editable sources and expected results: [`samples/README.md`](samples/README.md).
 `pnpm run samples:build` / `pnpm run samples:check` / `pnpm run pages:build`
@@ -56,7 +56,7 @@ extension. The usual order is Camera Source, WebRTC, A-Frame, then Realtime Moti
 not used may be omitted. A version-pinned package URL is:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.14.1/dist/turbowarp-realtime-motion-capture.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.15.0/dist/turbowarp-realtime-motion-capture.js
 ```
 
 The npm package distributes a standalone browser bundle, schemas, and documentation. It does not
@@ -76,6 +76,13 @@ globalThis.__TWMP_FEATURE_FLAGS__ = {
 ```
 
 Omitted features remain disabled. Reload the editor and extension after changing the object.
+
+To use pose estimation without setting anything, load the bundle below instead. It enables `webgpuMoveNetMultiPose`
+and `protocolV1Codec`; the other features stay disabled. Load Camera Source first.
+
+```text
+https://cdn.startup-flags.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.15.0/dist/turbowarp-realtime-motion-capture.startup-flags.js
+```
 
 ## Quick start
 
