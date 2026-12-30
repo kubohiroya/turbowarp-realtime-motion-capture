@@ -5,7 +5,7 @@
 // License: MPL-2.0
 // Unsandboxed: required
 
-(() => { const flags = {"__TWMP_FEATURE_FLAGS__":{"protocolV1Codec":true}};
+(() => { const flags = {"__TWMP_FEATURE_FLAGS__":{"protocolV1Codec":true,"webgpuMoveNetMultiPose":true}};
 const previous = Object.keys(flags).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
 try {
   for (const [key, value] of Object.entries(flags)) Object.defineProperty(globalThis, key, {value, configurable: true, writable: true});
