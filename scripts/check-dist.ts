@@ -26,6 +26,7 @@ if (staleFiles.length > 0) {
 const distUrl = new URL("../dist/", import.meta.url);
 const expectedFiles = [
   "extension-manifest.json",
+  "extension-package.json",
   "turbowarp-realtime-motion-capture.js",
   "turbowarp-realtime-motion-capture.startup-flags.js",
 ];

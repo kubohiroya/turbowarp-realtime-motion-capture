@@ -3,6 +3,9 @@
 // Description: Composite TurboWarp blocks for realtime motion capture applications.
 // By: Hiroya Kubo
 // License: MPL-2.0
+// Version: 0.15.1
+// Package: @kubohiroya/turbowarp-realtime-motion-capture
+// Repository: https://github.com/kubohiroya/turbowarp-realtime-motion-capture
 
 (function (Scratch) {
   'use strict';
