@@ -704,8 +704,8 @@ async function setupLibraries() {
   };
   globalThis.__TWMP_FEATURE_FLAGS__ = { webgpuMoveNetMultiPose: true };
   await loadScript(
-    "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-source@0.25.1/dist/camera-source.js",
-    "sha384-GvTB8vnEKa+xq3bU6xNPTziuZCJUeiVvPyhEu0BeCecgHHPKeO0dTI+5n6mZkLuE",
+    "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-source@0.27.0/dist/camera-source.js",
+    "sha384-CbMHykBEOxh0C3H7nFnbj+iuiyMs1slXjoB4vBctW9SB8QC6H51PdBqVKVpejUpH",
   );
   await loadScript(
     new URL("../../dist/turbowarp-realtime-motion-capture.js", import.meta.url),
