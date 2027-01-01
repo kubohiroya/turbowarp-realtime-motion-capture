@@ -181,9 +181,10 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
       try {
         this.registerEditors();
       } catch (error) {
+        // The VM emits PROJECT_LOADED while it loads the project, so throwing here would fail that load.
         this.removeEditors();
         this.editorsReleased = true;
-        throw error;
+        console.error("The editors were not registered again:", error);
       }
     }
     this.stopListener();
