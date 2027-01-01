@@ -93165,7 +93165,7 @@ var MultiviewPoseExtension = class {
 				} catch (error) {
 					this.removeEditors();
 					this.editorsReleased = true;
-					throw error;
+					console.error("The editors were not registered again:", error);
 				}
 			}
 			this.stopListener();

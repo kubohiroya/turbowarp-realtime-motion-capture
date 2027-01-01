@@ -1646,3 +1646,56 @@ it("registers the editors again for each project the extension stays loaded for"
     vi.unstubAllGlobals();
   }
 });
+it("does not fail the project load when the editors cannot be registered again", () => {
+  let refuse = false;
+  const live = new Set<object>();
+  const add = () => {
+    const entry = {};
+    live.add(entry);
+    return () => {
+      live.delete(entry);
+    };
+  };
+  const registerFixedInputEditor = () => {
+    if (refuse) throw new Error("refused");
+    return add();
+  };
+  const host = scratchHost({
+    apiVersion: 1,
+    registerFixedInputEditor,
+    registerSourceEditor: add,
+  });
+  vi.stubGlobal("Scratch", host);
+  const emit = (event: string) => {
+    for (const f of [...(host.callbacks.get(event) ?? [])]) f();
+  };
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    new MultiviewPoseExtension({
+      enabled: true,
+      poseEnabled: true,
+      protocolEnabled: true,
+      calibrationEnabled: true,
+      avatarEnabled: true,
+      frameSyncEnabled: true,
+      fusionEnabled: true,
+      markersEnabled: true,
+      timeSpaceSyncDelegated: false,
+      calibrationDelegated: false,
+    });
+    const count = live.size;
+    expect(count).toBeGreaterThan(0);
+    emit("RUNTIME_DISPOSED");
+    refuse = true;
+    expect(() => emit("PROJECT_LOADED")).not.toThrow();
+    expect(live.size).toBe(0);
+    expect(error).toHaveBeenCalledTimes(1);
+    refuse = false;
+    emit("RUNTIME_DISPOSED");
+    emit("PROJECT_LOADED");
+    expect(live.size).toBe(count);
+  } finally {
+    error.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
