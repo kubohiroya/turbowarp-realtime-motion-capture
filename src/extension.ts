@@ -2,7 +2,6 @@ import {
   registerBlockEditors,
   type BlockEditorRegistration,
 } from "@kubohiroya/turbowarp-extension-data-editor";
-import type { SourceEditorOptions } from "@kubohiroya/turbowarp-extension-data-editor/schema";
 import { listen } from "@kubohiroya/turbowarp-runtime-adapter/extension";
 import { fixedInputEditors } from "./fixed-input-editors.js";
 import { createSourceEditorOptions } from "./source-editors.js";
@@ -1052,8 +1051,7 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
           this.calibrationDelegated,
           this.nowMilliseconds,
           visible,
-          // The shared type fixes the validation context to null; these editors bring their own.
-        ) as unknown as readonly SourceEditorOptions[],
+        ),
     });
   }
 

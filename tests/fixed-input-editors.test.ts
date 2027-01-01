@@ -136,7 +136,7 @@ it("compiles every single-field bundle and resolves its exact canonical JSON poi
       expect(compileSchemaBundle(b.schemaBundle).kind).toBe("compiled");
       const pointer = b.schemaBundle.root.artifact.source.symbol!;
       let at: unknown = document;
-      for (const token of pointer.slice(2).split("/"))
+      for (const token of pointer.replace(/^#?\//u, "").split("/"))
         at = (at as Record<string, unknown>)[token];
       expect(at).toEqual(b.schemaBundle.root.document);
     }
