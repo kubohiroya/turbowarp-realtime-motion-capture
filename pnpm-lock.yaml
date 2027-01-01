@@ -241,6 +241,9 @@ importers:
       '@kubohiroya/turbowarp-extension-template':
         specifier: ^0.13.0
         version: 0.13.0
+      '@kubohiroya/turbowarp-extension-tools':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@kubohiroya/turbowarp-zxing':
         specifier: ^0.12.3
         version: 0.12.3(@kubohiroya/turbowarp-camera-source@0.27.0)(@types/emscripten@1.41.6)
@@ -383,6 +386,11 @@ packages:
   '@kubohiroya/turbowarp-extension-template@0.13.0':
     resolution: {integrity: sha512-bkEUFhs4q2UY1ETrkFdE3dkLlv8BHtyVflSe+mRZ29vbeaKb809diVCvZYsoAwx4y4h7xH3fVI7Y6zKxLQ9xIA==}
     engines: {node: '>=24'}
+
+  '@kubohiroya/turbowarp-extension-tools@0.1.2':
+    resolution: {integrity: sha512-3Ad8kYftq55AFpxtN9scSNSmRRgUcWkFaf6Jn+H1hm1+xay9zlocCtOSvF81/5ZMh+vGImPDJ+ajbKlznSqlRw==}
+    engines: {node: ^22.18.0 || >=24}
+    hasBin: true
 
   '@kubohiroya/turbowarp-runtime-adapter@0.7.2':
     resolution: {integrity: sha512-8jaiz7Pkz5WXWspd6VgNKF8+xF3WxFRFF0z4yHlARQIo88FY9jaepIvFxYWmFRmXIMKPUdSg/RuCtDJDDaOiNw==}
@@ -1675,6 +1683,8 @@ snapshots:
   '@kubohiroya/turbowarp-extension-manifest@0.11.0': {}
 
   '@kubohiroya/turbowarp-extension-template@0.13.0': {}
+
+  '@kubohiroya/turbowarp-extension-tools@0.1.2': {}
 
   '@kubohiroya/turbowarp-runtime-adapter@0.7.2': {}
 
