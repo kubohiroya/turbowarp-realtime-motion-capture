@@ -22,14 +22,11 @@ importers:
         specifier: ^0.11.5
         version: 0.11.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@kubohiroya/turbowarp-time-space-sync':
-        specifier: ^0.8.2
-        version: 0.8.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.8.8
+        version: 0.8.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@kubohiroya/turbowarp-webrtc':
         specifier: ^0.9.0
         version: 0.9.0
-      '@kubohiroya/turbowarp-zxing':
-        specifier: ^0.12.0
-        version: 0.12.0(@kubohiroya/turbowarp-camera-source@0.27.0)(@types/emscripten@1.41.6)
       '@sinclair/typebox':
         specifier: 0.34.52
         version: 0.34.52
@@ -64,6 +61,9 @@ importers:
       '@kubohiroya/turbowarp-extension-template':
         specifier: ^0.13.0
         version: 0.13.0
+      '@kubohiroya/turbowarp-zxing':
+        specifier: ^0.12.3
+        version: 0.12.3(@kubohiroya/turbowarp-camera-source@0.27.0)(@types/emscripten@1.41.6)
       '@kubohiroya/vite-plugin-turbowarp-extension':
         specifier: ^1.1.0
         version: 1.1.0(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.1)(yaml@2.9.1))
@@ -324,10 +324,6 @@ packages:
     resolution: {integrity: sha512-1PHNst7i3Ccv4DZezrWO59uaIcapP1qaf1/ZUPywJvvsvg6fJQY8LAe4KlukMD/uxqeM5N2cyDQzo2/loJ8gCw==}
     engines: {node: '>=24'}
 
-  '@kubohiroya/turbowarp-camera-source@0.25.1':
-    resolution: {integrity: sha512-MTAWn6wyuUf+YIkMotyQUPsUUZi/ps/Tas/H3579OYfctS9tSAOqwL6yH/nGZV233Tlcr+GmQnqkqKe7nuL3/w==}
-    engines: {node: '>=24'}
-
   '@kubohiroya/turbowarp-camera-source@0.27.0':
     resolution: {integrity: sha512-h0OCFz7HV/xT0bLSD2NAf2UqqNUAZw9jUrZhRAEWJrkXTRHeW8azI+g8n0NKmCCcJYTiLL0ed+BMQmsyFAOk6A==}
     engines: {node: ^22.18.0 || >=24}
@@ -352,19 +348,19 @@ packages:
     resolution: {integrity: sha512-bkEUFhs4q2UY1ETrkFdE3dkLlv8BHtyVflSe+mRZ29vbeaKb809diVCvZYsoAwx4y4h7xH3fVI7Y6zKxLQ9xIA==}
     engines: {node: '>=24'}
 
-  '@kubohiroya/turbowarp-time-space-sync@0.8.2':
-    resolution: {integrity: sha512-4qKUEBolteycPw8dJG3jg88fnYJ7ro2/rip0dUnmvrRLhU6r8tAsBH0Or0Y+QnCFQq/DTV+9+9lpYj7aUXecBA==}
+  '@kubohiroya/turbowarp-time-space-sync@0.8.8':
+    resolution: {integrity: sha512-77vHevRfhFv2N96bM1UBInsv3325mRTilfd1udUgaM4lvqxIuyE89DJhs8ge68l3DatYdgUnOyCK8xuhJi4dGQ==}
     engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-webrtc@0.9.0':
     resolution: {integrity: sha512-VVJ4CJReFXFZOnrj5sBENpsL6b6B2BvhRCllNHYTEIV0fs0PU1WHJ5BXJWSmMfwDxXGD4mrHeDe2DL0XAHCpLw==}
     engines: {node: '>=24'}
 
-  '@kubohiroya/turbowarp-zxing@0.12.0':
-    resolution: {integrity: sha512-gWFa4ioVhRlGdb4qiLzqHUo7rXESj1stuu8vqV2pIDXblPZ/jq+aWtTBJef7e039EM94i3AKgUksgfwxFrXzlQ==}
+  '@kubohiroya/turbowarp-zxing@0.12.3':
+    resolution: {integrity: sha512-8r/9HKFqxAPnEhfsE2jjH7mpOsPHexrLWHghAqVsLg6E0VhPYrufxptb7ew/BnrI5vqSJ77UIWCjOC1gFdU7jA==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@kubohiroya/turbowarp-camera-source': ^0.26.2
+      '@kubohiroya/turbowarp-camera-source': ^0.26.2 || ^0.27.0
     peerDependenciesMeta:
       '@kubohiroya/turbowarp-camera-source':
         optional: true
@@ -1533,10 +1529,10 @@ packages:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
 
-  zxing-wasm@3.1.8:
-    resolution: {integrity: sha512-FpxLK7/lfZrlnmqoRUZd+4qpVlYabsuPx6tRxzN7V/E9IwijQ1dOJSlJGHoA2Yc62hkdvzDD8+qjRPGUx+5j+g==}
+  zxing-wasm@3.1.9:
+    resolution: {integrity: sha512-JcAPYEebzxAg739eg3d3x9CQEFFDL/kjeFExjAT976w2ULqdOz5spxSZhi+QC/Ge8vF6Q8jGHhNsjGtoNSeu/Q==}
     peerDependencies:
-      '@types/emscripten': '>=1.39.6'
+      '@types/emscripten': '>=1.39.11'
 
 snapshots:
 
@@ -1691,8 +1687,6 @@ snapshots:
       - react
       - react-dom
 
-  '@kubohiroya/turbowarp-camera-source@0.25.1': {}
-
   '@kubohiroya/turbowarp-camera-source@0.27.0': {}
 
   '@kubohiroya/turbowarp-extension-data-editor@0.11.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
@@ -1712,9 +1706,9 @@ snapshots:
 
   '@kubohiroya/turbowarp-extension-template@0.13.0': {}
 
-  '@kubohiroya/turbowarp-time-space-sync@0.8.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@kubohiroya/turbowarp-time-space-sync@0.8.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@kubohiroya/turbowarp-camera-source': 0.25.1
+      '@kubohiroya/turbowarp-camera-source': 0.27.0
       '@kubohiroya/turbowarp-extension-data-editor': 0.11.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     transitivePeerDependencies:
       - react
@@ -1722,9 +1716,9 @@ snapshots:
 
   '@kubohiroya/turbowarp-webrtc@0.9.0': {}
 
-  '@kubohiroya/turbowarp-zxing@0.12.0(@kubohiroya/turbowarp-camera-source@0.27.0)(@types/emscripten@1.41.6)':
+  '@kubohiroya/turbowarp-zxing@0.12.3(@kubohiroya/turbowarp-camera-source@0.27.0)(@types/emscripten@1.41.6)':
     dependencies:
-      zxing-wasm: 3.1.8(@types/emscripten@1.41.6)
+      zxing-wasm: 3.1.9(@types/emscripten@1.41.6)
     optionalDependencies:
       '@kubohiroya/turbowarp-camera-source': 0.27.0
     transitivePeerDependencies:
@@ -2796,6 +2790,6 @@ snapshots:
 
   yocto-queue@0.1.0: {}
 
-  zxing-wasm@3.1.8(@types/emscripten@1.41.6):
+  zxing-wasm@3.1.9(@types/emscripten@1.41.6):
     dependencies:
       '@types/emscripten': 1.41.6
