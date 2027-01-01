@@ -1,27 +1,8 @@
 import type {
   SourceBinding,
   SourceEditorOptions,
-  SourceValidation,
 } from "@kubohiroya/turbowarp-extension-data-editor/schema";
 import { extensionConfig } from "./config.js";
-
-function checkedSource(value: {
-  source: string;
-  result: {
-    kind: "valid" | "invalid" | "execution-error" | "schema-error";
-    diagnostics: readonly { code: string; dataPath?: string }[];
-  };
-}): SourceValidation {
-  return value.result.kind === "valid"
-    ? { source: value.source, result: { kind: "valid", diagnostics: [] } }
-    : {
-        source: value.source,
-        result: {
-          kind: value.result.kind,
-          diagnostics: value.result.diagnostics,
-        },
-      };
-}
 import {
   motionSchemaBundles,
   decodeMotionSource,
@@ -73,7 +54,7 @@ export function createSourceEditorOptions(
       };
     },
     validateSource: (source, current) =>
-      checkedSource(validateMotionSource(source, consumer, current)),
+      validateMotionSource(source, consumer, current),
   });
   const definitions: readonly SourceEditorOptions<MotionInputSettings>[] = [
     {
@@ -119,7 +100,7 @@ export function createSourceEditorOptions(
           ],
           decode: decodeAvatarRigSource,
           validateSource: (source, current) =>
-            checkedSource(validateAvatarRigSource(source, current)),
+            validateAvatarRigSource(source, current),
         },
       ],
       validationContext: context,

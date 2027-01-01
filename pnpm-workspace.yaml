@@ -9,7 +9,7 @@ minimumReleaseAgeExclude:
   - "@kubohiroya/turbowarp-time-space-sync@0.3.1 || 0.3.2 || 0.3.3 || 0.3.4 || 0.4.0 || 0.5.0 || 0.6.0 || 0.6.1 || 0.6.2 || 0.7.0 || 0.8.0 || 0.8.1 || 0.8.2 || 0.8.8"
   - "@kubohiroya/turbowarp-app-shell@0.3.1"
   - "@kubohiroya/turbowarp-aframe@0.8.1 || 0.9.0 || 0.10.0 || 0.11.0 || 0.12.1 || 0.13.0 || 0.14.0"
-  - "@kubohiroya/turbowarp-extension-data-editor@0.2.1 || 0.3.4 || 0.4.0 || 0.5.0 || 0.10.0 || 0.11.0 || 0.11.4 || 0.11.5 || 0.13.9"
+  - "@kubohiroya/turbowarp-extension-data-editor@0.2.1 || 0.3.4 || 0.4.0 || 0.5.0 || 0.10.0 || 0.11.0 || 0.11.4 || 0.11.5 || 0.13.9 || 0.13.10"
   - "@kubohiroya/turbowarp-runtime-adapter@0.7.2"
   - "@kubohiroya/turbowarp-extension-manifest@0.3.2 || 0.4.0 || 0.5.0 || 0.11.0"
   - "@kubohiroya/turbowarp-extension-template@0.4.2 || 0.6.0 || 0.7.0 || 0.8.0 || 0.9.0 || 0.13.0"
