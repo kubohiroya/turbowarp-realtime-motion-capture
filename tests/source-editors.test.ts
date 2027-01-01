@@ -1,10 +1,9 @@
+import { registerBlockEditors } from "@kubohiroya/turbowarp-extension-data-editor";
+import type { SourceEditorOptions } from "@kubohiroya/turbowarp-extension-data-editor/schema";
 import { createBlockEditorService } from "@kubohiroya/turbowarp-extension-data-editor/rjsf";
 import { extensionConfig } from "../src/config.js";
 import { expect, it } from "vitest";
-import {
-  createSourceEditorOptions,
-  registerSourceEditors,
-} from "../src/source-editors.js";
+import { createSourceEditorOptions } from "../src/source-editors.js";
 import definitions from "../src/block-definitions.json";
 const targets: Record<string, readonly string[]> = {
   protocolJsonValid: ["JSON"],
@@ -43,31 +42,6 @@ it("covers every planned opcode and input against the actual block definitions",
     for (const argument of arguments_)
       expect(block!.arguments).toHaveProperty(argument);
   }
-});
-it("skips old hosts, registers only through the optional source API, and removes once", () => {
-  expect(() => registerSourceEditors({})()).not.toThrow();
-  expect(() =>
-    registerSourceEditors({ gui: { blockEditors: { apiVersion: 1 } } })(),
-  ).not.toThrow();
-  const seen: unknown[] = [];
-  let removals = 0;
-  const remove = registerSourceEditors({
-    gui: {
-      blockEditors: {
-        apiVersion: 1,
-        registerSourceEditor: (options: unknown) => {
-          seen.push(options);
-          return () => {
-            removals++;
-          };
-        },
-      },
-    },
-  });
-  expect(seen.length).toBe(createSourceEditorOptions().length);
-  remove();
-  remove();
-  expect(removals).toBe(seen.length);
 });
 it("keeps decode failures safe and preserves the exact source at owner validation", () => {
   const source = "{private-input broken";
@@ -142,7 +116,14 @@ it("matches the pure rig reader including omitted/null defaults, whitespace, arr
 
 it("registers and resolves every fully qualified opcode through the actual common service", () => {
   const service = createBlockEditorService();
-  const remove = registerSourceEditors({ gui: { blockEditors: service.api } });
+  const { dispose: remove } = registerBlockEditors(
+    { gui: { blockEditors: service.api } },
+    undefined,
+    {
+      sourceEditors: () =>
+        createSourceEditorOptions() as unknown as readonly SourceEditorOptions[],
+    },
+  )!;
   const options = createSourceEditorOptions();
   for (const option of options)
     for (const opcode of option.opcodes) {

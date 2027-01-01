@@ -1,7 +1,10 @@
 import { MultiviewPoseExtension } from "../src/extension.js";
 import { expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { createFixedInputEditor } from "@kubohiroya/turbowarp-extension-data-editor";
+import {
+  createFixedInputEditor,
+  registerBlockEditors,
+} from "@kubohiroya/turbowarp-extension-data-editor";
 import type {
   FixedBlockSnapshot,
   FixedInputEditorOptions,
@@ -12,10 +15,7 @@ import type {
 } from "@kubohiroya/turbowarp-extension-data-editor";
 import { compileSchemaBundle } from "@kubohiroya/turbowarp-extension-data-editor/schema";
 import { createBlockEditorService } from "@kubohiroya/turbowarp-extension-data-editor/rjsf";
-import {
-  fixedInputEditors,
-  registerFixedInputEditors,
-} from "../src/fixed-input-editors.js";
+import { fixedInputEditors } from "../src/fixed-input-editors.js";
 import document from "../schemas/block-editor-fixed-inputs.schema.json" with { type: "json" };
 import definitions from "../src/block-definitions.json" with { type: "json" };
 const targets = {
@@ -210,30 +210,15 @@ it("keeps nonrepresentable old numeric values readonly while preserving their ra
     }
 });
 
-it("optional API absence or wrong version never registers", () => {
-  for (const host of [
-    {},
-    {
-      gui: {
-        blockEditors: {
-          apiVersion: 0,
-          registerFixedInputEditor: () => {
-            throw Error("must not call");
-          },
-        },
-      },
-    },
-    { gui: { blockEditors: { apiVersion: 1 } } },
-  ])
-    expect(() =>
-      registerFixedInputEditors(host, fixedInputEditors)(),
-    ).not.toThrow();
-});
 it("actual common service protects duplicates and leaves the first registration intact", () => {
   const service = createBlockEditorService({ fixedInputs: true });
   const host = { gui: { blockEditors: service.api } };
-  const remove = registerFixedInputEditors(host, fixedInputEditors);
-  expect(() => registerFixedInputEditors(host, fixedInputEditors)).toThrow();
+  const register = () =>
+    registerBlockEditors(host, undefined, {
+      fixedInputs: () => fixedInputEditors,
+    })!;
+  const { dispose: remove } = register();
+  expect(register).toThrow();
   for (const o of fixedInputEditors)
     for (const op of o.opcodes)
       expect(service.registry.resolve(op)?.editorId).toBe(o.editorId);
@@ -241,53 +226,6 @@ it("actual common service protects duplicates and leaves the first registration 
   remove();
   for (const o of fixedInputEditors)
     expect(service.registry.resolve(o.opcodes[0]!)).toBeUndefined();
-});
-it("runtime exit and repeated dispose unregister once, and failed partial registration rolls back", () => {
-  const listeners = new Set<() => void>();
-  let removed = 0;
-  const host = {
-    gui: {
-      blockEditors: {
-        apiVersion: 1,
-        registerFixedInputEditor: () => () => {
-          removed++;
-        },
-      },
-    },
-    vm: {
-      runtime: {
-        on: (_e: string, f: () => void) => listeners.add(f),
-        off: (_e: string, f: () => void) => listeners.delete(f),
-      },
-    },
-  };
-  const remove = registerFixedInputEditors(host, fixedInputEditors);
-  for (const f of [...listeners]) f();
-  remove();
-  expect(removed).toBe(fixedInputEditors.length);
-  expect(listeners.size).toBe(0);
-  let calls = 0;
-  let cleaned = 0;
-  const broken = {
-    gui: {
-      blockEditors: {
-        apiVersion: 1,
-        registerFixedInputEditor: () => {
-          if (++calls === 2) throw Error("second failed");
-          return () => {
-            cleaned++;
-          };
-        },
-      },
-    },
-  };
-  expect(() =>
-    registerFixedInputEditors(broken, [
-      fixedInputEditors[0]!,
-      fixedInputEditors[0]!,
-    ]),
-  ).toThrow();
-  expect(cleaned).toBe(1);
 });
 it("the stable docsURI block anchors contain fixed-form help and the generated Schema equals the canonical source", () => {
   const html = readFileSync(
@@ -423,17 +361,17 @@ it("startup feature OFF omits hidden fixed editor registrations", () => {
     vi.unstubAllGlobals();
   }
 });
-it("constructor registration failure rolls back earlier SOURCE editors", () => {
+it("constructor registration failure rolls back earlier fixed editors", () => {
   let removed = 0;
   vi.stubGlobal(
     "Scratch",
     scratchHost({
       apiVersion: 1,
-      registerSourceEditor: () => () => {
+      registerFixedInputEditor: () => () => {
         removed++;
       },
-      registerFixedInputEditor: () => {
-        throw Error("fixed registration failure");
+      registerSourceEditor: () => {
+        throw Error("source registration failure");
       },
     }),
   );
@@ -452,7 +390,7 @@ it("constructor registration failure rolls back earlier SOURCE editors", () => {
           timeSpaceSyncDelegated: false,
           calibrationDelegated: false,
         }),
-    ).toThrow("fixed registration failure");
+    ).toThrow("source registration failure");
     expect(removed).toBeGreaterThan(0);
   } finally {
     vi.unstubAllGlobals();

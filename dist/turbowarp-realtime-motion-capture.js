@@ -3,7 +3,7 @@
 // Description: Composite TurboWarp blocks for realtime motion capture applications.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.15.3
+// Version: 0.15.4
 // Package: @kubohiroya/turbowarp-realtime-motion-capture
 // Repository: https://github.com/kubohiroya/turbowarp-realtime-motion-capture
 
@@ -49,6 +49,18 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 	enumerable: true
 }) : target, mod));
 var __toCommonJS = (mod) => __hasOwnProp.call(mod, "module.exports") ? mod["module.exports"] : __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+/** For a standalone script, before it registers an extension that cannot work in the sandbox. */
+function requireUnsandboxed({ extensions }, { name, unsandboxed }) {
+	if (unsandboxed && !extensions.unsandboxed) throw new Error(`${name} must run unsandboxed. When TurboWarp asks to load it, choose to run it without the sandbox.`);
+}
+/** Listens until the returned function is called. Does nothing without a runtime. */
+function listen(runtime, listeners) {
+	for (const [event, listener] of Object.entries(listeners)) runtime?.on?.(event, listener);
+	return () => {
+		const off = runtime?.off ?? runtime?.removeListener;
+		for (const [event, listener] of Object.entries(listeners)) off?.call(runtime, event, listener);
+	};
+}
 var extensionConfig = {
 	id: "kubohiroyarealtimemotioncapture",
 	slug: "turbowarp-realtime-motion-capture",
@@ -7807,6 +7819,100 @@ function parseFixedNumberInput(input) {
 		value
 	}) : invalidNumber;
 }
+var methods = {
+	fixedInputs: "registerFixedInputEditor",
+	schemaBundles: "registerSchemaBundle",
+	sourceEditors: "registerSourceEditor"
+};
+/** Registers at once, and again for each project until disposed. Kinds that the GUI lacks are left out. */
+function startRegistration(scratch, runtime, definitions) {
+	const { gui = {} } = scratch || {};
+	const api = gui.blockEditors;
+	if (!api || api.apiVersion !== 1) return void 0;
+	const kinds = Object.keys(methods).filter((kind) => definitions[kind] && typeof api[methods[kind]] === "function");
+	if (!kinds.length) return void 0;
+	const events = runtime || {};
+	const removers = [];
+	let registered = false;
+	let disposed = false;
+	let between = false;
+	const release = () => {
+		registered = false;
+		for (const remove of removers.splice(0).reverse()) remove();
+	};
+	const read = () => kinds.map((kind) => [methods[kind], definitions[kind]()]);
+	const add = (groups) => {
+		registered = true;
+		try {
+			for (const [method, group] of groups) for (const definition of group) {
+				const remove = api[method](definition);
+				if (typeof remove !== "function") throw new TypeError("Invalid block editor registration disposer.");
+				removers.push(remove);
+			}
+		} catch (error) {
+			release();
+			throw error;
+		}
+	};
+	const register = () => {
+		if (!disposed && !registered) add(read());
+	};
+	const refresh = () => {
+		if (disposed || between) return;
+		const groups = read();
+		release();
+		add(groups);
+	};
+	const restore = () => {
+		between = false;
+		try {
+			register();
+		} catch (error) {
+			console.error("Block editors were not registered again:", error);
+		}
+	};
+	const suspend = () => {
+		between = true;
+		release();
+	};
+	const dispose = () => {
+		if (disposed) return;
+		disposed = true;
+		if (events.off) {
+			events.off("RUNTIME_DISPOSED", suspend);
+			events.off("PROJECT_LOADED", restore);
+		}
+		release();
+	};
+	try {
+		register();
+		if (events.on) {
+			events.on("RUNTIME_DISPOSED", suspend);
+			events.on("PROJECT_LOADED", restore);
+		}
+	} catch (error) {
+		dispose();
+		throw error;
+	}
+	return {
+		register,
+		refresh,
+		betweenProjects: () => between,
+		dispose
+	};
+}
+/**
+* Registers fixed-input, JSON argument and source editors together, and again for each project,
+* until disposed. An extension that does this itself must stop, or its editors are registered
+* twice. Returns `undefined` when the GUI has none of the given kinds.
+*/
+function registerBlockEditors(scratch, runtime, definitions) {
+	const registration = startRegistration(scratch, runtime, definitions);
+	return registration && {
+		refresh: registration.refresh,
+		dispose: registration.dispose
+	};
+}
 var block_editor_fixed_inputs_schema_default = {
 	$schema: "https://json-schema.org/draft/2020-12/schema",
 	$id: "https://kubohiroya.github.io/turbowarp-realtime-motion-capture/schemas/block-editor-fixed-inputs.schema.json",
@@ -8220,33 +8326,6 @@ var fixedInputEditors = [
 		], "trim")]
 	}
 ];
-/** Register metadata only; the GUI startup capability owns editor activation. */
-function registerFixedInputEditors(scratch, definitions, runtimeOverride) {
-	const host = scratch;
-	const api = host.gui?.blockEditors;
-	if (!definitions.length || api?.apiVersion !== 1 || typeof api.registerFixedInputEditor !== "function") return () => {};
-	const runtime = runtimeOverride ?? host.vm?.runtime;
-	const removers = [];
-	let active = true;
-	const dispose = () => {
-		if (!active) return;
-		active = false;
-		runtime?.off?.("RUNTIME_DISPOSED", dispose);
-		for (const remove of removers.splice(0).reverse()) remove();
-	};
-	try {
-		for (const definition of definitions) {
-			const remove = api.registerFixedInputEditor.call(api, definition);
-			if (typeof remove !== "function") throw new TypeError("Invalid fixed input registration disposer.");
-			removers.push(remove);
-		}
-		runtime?.on?.("RUNTIME_DISPOSED", dispose);
-	} catch (error) {
-		dispose();
-		throw error;
-	}
-	return dispose;
-}
 /** UTF-8 byte count, including TextEncoder-compatible replacement of unpaired surrogates. */
 function utf8ByteLength(text) {
 	let bytes = 0;
@@ -16573,25 +16652,6 @@ function createSourceEditorOptions(delegate = false, nowMs = Date.now, available
 		...definition,
 		opcodes: definition.opcodes.map((opcode) => `${extensionConfig.id}_${opcode}`)
 	}));
-}
-/** Optional capability: old GUIs continue executing blocks without editor registration. */
-function registerSourceEditors(scratch, delegate = false, nowMs = Date.now, availableOpcodes) {
-	const api = scratch?.gui?.blockEditors;
-	if (api?.apiVersion !== 1 || typeof api.registerSourceEditor !== "function") return () => {};
-	const removers = [];
-	try {
-		for (const options of createSourceEditorOptions(delegate, nowMs, availableOpcodes)) removers.push(api.registerSourceEditor(options));
-	} catch {
-		for (const remove of removers.reverse()) remove();
-		return () => {};
-	}
-	let active = true;
-	return () => {
-		if (active) {
-			active = false;
-			for (const remove of removers.reverse()) remove();
-		}
-	};
 }
 var block_definitions_default = {
 	extensionName: "TurboWarp Realtime Motion Capture",
@@ -93152,30 +93212,10 @@ var MultiviewPoseExtension = class {
 			this.runStopListener();
 			this.fusion.stop();
 		};
-		this.disposeListener = () => {
-			this.removeEditors();
-			this.editorsReleased = true;
-			this.stopListener();
-		};
-		this.projectLoadedListener = () => {
-			if (this.editorsReleased) {
-				this.editorsReleased = false;
-				try {
-					this.registerEditors();
-				} catch (error) {
-					this.removeEditors();
-					this.editorsReleased = true;
-					console.error("The editors were not registered again:", error);
-				}
-			}
-			this.stopListener();
-		};
 		this.targetRemovedListener = (target) => {
 			if (isTarget(target) && this.skins.isDisplaying(target)) this.endOfferQrDisplay();
 		};
-		this.removeSourceEditors = () => {};
-		this.removeFixedEditors = () => {};
-		this.editorsReleased = false;
+		this.stopListening = () => {};
 		requireConsistentFeatureFlags();
 		this.enabled = options.enabled ?? featureFlags.qrCourierPairing;
 		this.poseEnabled = options.poseEnabled ?? featureFlags.webgpuMoveNetMultiPose;
@@ -93213,12 +93253,14 @@ var MultiviewPoseExtension = class {
 		this.fusion = new PoseFusionController();
 		this.nowMilliseconds = options.nowMilliseconds;
 		try {
-			this.registerEditors();
-			this.runtime.on?.("PROJECT_STOP_ALL", this.stopListener);
-			this.runtime.on?.("PROJECT_RUN_STOP", this.runStopListener);
-			this.runtime.on?.("PROJECT_LOADED", this.projectLoadedListener);
-			this.runtime.on?.("RUNTIME_DISPOSED", this.disposeListener);
-			this.runtime.on?.("targetWasRemoved", this.targetRemovedListener);
+			this.editors = this.registerEditors();
+			this.stopListening = listen(this.runtime, {
+				PROJECT_STOP_ALL: this.stopListener,
+				PROJECT_RUN_STOP: this.runStopListener,
+				PROJECT_LOADED: this.stopListener,
+				RUNTIME_DISPOSED: this.stopListener,
+				targetWasRemoved: this.targetRemovedListener
+			});
 		} catch (error) {
 			this.dispose();
 			throw error;
@@ -93740,20 +93782,17 @@ var MultiviewPoseExtension = class {
 	}
 	/** Final disposal by the owner: nothing registers again after it. */
 	dispose() {
-		this.runtime.off?.("PROJECT_LOADED", this.projectLoadedListener);
-		this.runtime.off?.("RUNTIME_DISPOSED", this.disposeListener);
-		this.editorsReleased = false;
-		this.removeEditors();
+		this.stopListening();
+		this.editors?.dispose();
 		this.tearDown();
 	}
 	registerEditors() {
-		this.removeSourceEditors = registerSourceEditors(Scratch, this.calibrationDelegated, this.nowMilliseconds, blockDefinitions.filter((block) => this.blockEnabled(block.feature)).map((block) => block.opcode));
-		const visibleOpcodes = new Set(blockDefinitions.filter((block) => this.blockEnabled(block.feature)).map((block) => `${extensionConfig.id}_${block.opcode}`));
-		this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors.filter((editor) => editor.opcodes.every((opcode) => visibleOpcodes.has(opcode))), this.runtime);
-	}
-	removeEditors() {
-		this.removeFixedEditors();
-		this.removeSourceEditors();
+		const visible = blockDefinitions.filter((block) => this.blockEnabled(block.feature)).map((block) => block.opcode);
+		const visibleOpcodes = new Set(visible.map((opcode) => `${extensionConfig.id}_${opcode}`));
+		return registerBlockEditors(Scratch, this.runtime, {
+			fixedInputs: () => fixedInputEditors.filter((editor) => editor.opcodes.every((opcode) => visibleOpcodes.has(opcode))),
+			sourceEditors: () => createSourceEditorOptions(this.calibrationDelegated, this.nowMilliseconds, visible)
+		});
 	}
 	tearDown() {
 		this.endOfferQrDisplay();
@@ -93764,9 +93803,6 @@ var MultiviewPoseExtension = class {
 		this.frameSync?.stop();
 		this.frameSyncOverlay?.hide();
 		this.fusion.stop();
-		this.runtime.off?.("PROJECT_STOP_ALL", this.stopListener);
-		this.runtime.off?.("PROJECT_RUN_STOP", this.runStopListener);
-		this.runtime.off?.("targetWasRemoved", this.targetRemovedListener);
 	}
 	requireEnabled() {
 		if (!this.enabled) throw new Error("QR courier pairing is disabled. Enable it before the project starts.");
@@ -93830,7 +93866,7 @@ function errorMessage(error) {
 function isTarget(value) {
 	return typeof value === "object" && value !== null;
 }
-if (extensionConfig.unsandboxed && !Scratch.extensions.unsandboxed) throw new Error(`${extensionConfig.name} must run unsandboxed.`);
+requireUnsandboxed(Scratch, extensionConfig);
 Scratch.extensions.register(new MultiviewPoseExtension());
 
 })(Scratch);
