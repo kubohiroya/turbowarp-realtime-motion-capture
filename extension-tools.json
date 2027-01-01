@@ -1,0 +1,14 @@
+{
+  "pages": {
+    "include": [
+      {
+        "from": "schemas",
+        "to": "schema"
+      },
+      "samples/radio-beat/index.html",
+      "samples/radio-beat/browser.mjs",
+      "samples/radio-beat/beat-match.mjs",
+      "samples/radio-beat/controlled-frames.mjs"
+    ]
+  }
+}
