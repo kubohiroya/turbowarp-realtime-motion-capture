@@ -1,8 +1,11 @@
 import {
-  fixedInputEditors,
-  registerFixedInputEditors,
-} from "./fixed-input-editors.js";
-import { registerSourceEditors } from "./source-editors.js";
+  registerBlockEditors,
+  type BlockEditorRegistration,
+} from "@kubohiroya/turbowarp-extension-data-editor";
+import type { SourceEditorOptions } from "@kubohiroya/turbowarp-extension-data-editor/schema";
+import { listen } from "@kubohiroya/turbowarp-runtime-adapter/extension";
+import { fixedInputEditors } from "./fixed-input-editors.js";
+import { createSourceEditorOptions } from "./source-editors.js";
 import definitions from "./block-definitions.json";
 import { extensionConfig } from "./config.js";
 import {
@@ -166,42 +169,14 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
     this.runStopListener();
     this.fusion.stop();
   };
-  /**
-   * Every project load disposes the runtime while the extension stays loaded, so this only stops
-   * the project's work. The runtime listeners stay; the editor registrations come back on load.
-   */
-  private readonly disposeListener = () => {
-    this.removeEditors();
-    this.editorsReleased = true;
-    this.stopListener();
-  };
-  private readonly projectLoadedListener = () => {
-    if (this.editorsReleased) {
-      this.editorsReleased = false;
-      try {
-        this.registerEditors();
-      } catch (error) {
-        // The VM emits PROJECT_LOADED while it loads the project, so throwing here would fail that load.
-        this.removeEditors();
-        this.editorsReleased = true;
-        console.error("The editors were not registered again:", error);
-      }
-    }
-    this.stopListener();
-  };
   private readonly targetRemovedListener = (target: unknown) => {
     if (isTarget(target) && this.skins.isDisplaying(target))
       this.endOfferQrDisplay();
   };
 
-  private removeSourceEditors: () => void = () => {};
-  private removeFixedEditors: () => void = () => {};
+  private editors: BlockEditorRegistration | undefined;
+  private stopListening: () => void = () => {};
   private readonly nowMilliseconds: (() => number) | undefined;
-  /**
-   * Loading a project disposes the runtime, which releases the editor registrations, but the
-   * extension stays loaded for the next project. Register them again once that project has loaded.
-   */
-  private editorsReleased = false;
 
   public constructor(options: MultiviewPoseExtensionOptions = {}) {
     // Before anything is built. A combination that would run two
@@ -261,12 +236,15 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
     this.fusion = new PoseFusionController();
     this.nowMilliseconds = options.nowMilliseconds;
     try {
-      this.registerEditors();
-      this.runtime.on?.("PROJECT_STOP_ALL", this.stopListener);
-      this.runtime.on?.("PROJECT_RUN_STOP", this.runStopListener);
-      this.runtime.on?.("PROJECT_LOADED", this.projectLoadedListener);
-      this.runtime.on?.("RUNTIME_DISPOSED", this.disposeListener);
-      this.runtime.on?.("targetWasRemoved", this.targetRemovedListener);
+      this.editors = this.registerEditors();
+      // Every project load disposes the runtime while the extension stays loaded, so the listeners stay too.
+      this.stopListening = listen(this.runtime, {
+        PROJECT_STOP_ALL: this.stopListener,
+        PROJECT_RUN_STOP: this.runStopListener,
+        PROJECT_LOADED: this.stopListener,
+        RUNTIME_DISPOSED: this.stopListener,
+        targetWasRemoved: this.targetRemovedListener,
+      });
     } catch (error) {
       this.dispose();
       throw error;
@@ -1052,39 +1030,31 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
 
   /** Final disposal by the owner: nothing registers again after it. */
   public dispose(): void {
-    this.runtime.off?.("PROJECT_LOADED", this.projectLoadedListener);
-    this.runtime.off?.("RUNTIME_DISPOSED", this.disposeListener);
-    this.editorsReleased = false;
-    this.removeEditors();
+    this.stopListening();
+    this.editors?.dispose();
     this.tearDown();
   }
 
-  private registerEditors(): void {
-    this.removeSourceEditors = registerSourceEditors(
-      Scratch,
-      this.calibrationDelegated,
-      this.nowMilliseconds,
-      blockDefinitions
-        .filter((block) => this.blockEnabled(block.feature))
-        .map((block) => block.opcode),
-    );
+  private registerEditors(): BlockEditorRegistration | undefined {
+    const visible = blockDefinitions
+      .filter((block) => this.blockEnabled(block.feature))
+      .map((block) => block.opcode);
     const visibleOpcodes = new Set(
-      blockDefinitions
-        .filter((block) => this.blockEnabled(block.feature))
-        .map((block) => `${extensionConfig.id}_${block.opcode}`),
+      visible.map((opcode) => `${extensionConfig.id}_${opcode}`),
     );
-    this.removeFixedEditors = registerFixedInputEditors(
-      Scratch,
-      fixedInputEditors.filter((editor) =>
-        editor.opcodes.every((opcode) => visibleOpcodes.has(opcode)),
-      ),
-      this.runtime,
-    );
-  }
-
-  private removeEditors(): void {
-    this.removeFixedEditors();
-    this.removeSourceEditors();
+    return registerBlockEditors(Scratch, this.runtime, {
+      fixedInputs: () =>
+        fixedInputEditors.filter((editor) =>
+          editor.opcodes.every((opcode) => visibleOpcodes.has(opcode)),
+        ),
+      sourceEditors: () =>
+        createSourceEditorOptions(
+          this.calibrationDelegated,
+          this.nowMilliseconds,
+          visible,
+          // The shared type fixes the validation context to null; these editors bring their own.
+        ) as unknown as readonly SourceEditorOptions[],
+    });
   }
 
   private tearDown(): void {
@@ -1096,9 +1066,6 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
     void this.frameSync?.stop();
     this.frameSyncOverlay?.hide();
     this.fusion.stop();
-    this.runtime.off?.("PROJECT_STOP_ALL", this.stopListener);
-    this.runtime.off?.("PROJECT_RUN_STOP", this.runStopListener);
-    this.runtime.off?.("targetWasRemoved", this.targetRemovedListener);
   }
 
   private requireEnabled(): void {
