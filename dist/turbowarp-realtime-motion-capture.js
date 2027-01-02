@@ -3,7 +3,7 @@
 // Description: Composite TurboWarp blocks for realtime motion capture applications.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.15.5
+// Version: 0.15.6
 // Package: @kubohiroya/turbowarp-realtime-motion-capture
 // Repository: https://github.com/kubohiroya/turbowarp-realtime-motion-capture
 
@@ -53,6 +53,7 @@ var __toCommonJS = (mod) => __hasOwnProp.call(mod, "module.exports") ? mod["modu
 function requireUnsandboxed({ extensions }, { name, unsandboxed }) {
 	if (unsandboxed && !extensions.unsandboxed) throw new Error(`${name} must run unsandboxed. When TurboWarp asks to load it, choose to run it without the sandbox.`);
 }
+var isJapanese = ({ translate }) => /^ja(?:-|$)/i.test(translate?.language ?? "");
 /** Listens until the returned function is called. Does nothing without a runtime. */
 function listen(runtime, listeners) {
 	for (const [event, listener] of Object.entries(listeners)) runtime?.on?.(event, listener);
@@ -7835,7 +7836,10 @@ var validateCandidate = ({ argument, validate }, accepts) => (candidate, _contex
 		message: "Check this value before saving."
 	}];
 };
-var labelled = ({ label }) => label === void 0 ? {} : { label };
+var labelled = ({ label, help }) => ({
+	...label === void 0 ? {} : { label },
+	...help === void 0 ? {} : { help }
+});
 /** A number input: old spellings are shown, and only a strict new number is written. */
 function fixedNumberBinding(options) {
 	return {
@@ -8026,11 +8030,15 @@ function schemaBundle(owner, opcode, argument, schema) {
 	};
 }
 function binding(owner, opcode, argument, schema) {
+	var _a, _b;
 	const { projectChoice = (_opcode, _argument, value) => value, validate = () => true } = owner;
+	const { label, help } = (_b = (_a = owner.describe) === null || _a === void 0 ? void 0 : _a.call(owner, opcode, argument)) !== null && _b !== void 0 ? _b : {};
 	const numeric = isNumeric(schema);
 	const options = {
 		argument,
 		schemaBundle: schemaBundle(owner, opcode, argument, schema),
+		...label === void 0 ? {} : { label },
+		...help === void 0 ? {} : { help },
 		validate: (candidate, snapshot) => (!numeric || inBounds(schema, candidate)) && validate(opcode, argument, candidate, snapshot)
 	};
 	return numeric ? fixedNumberBinding(options) : fixedChoiceBinding({
@@ -8075,150 +8083,257 @@ function createFixedInputOwnerEditors(owner) {
 		}
 	};
 }
-var fixedInputEditors = createFixedInputOwnerEditors({
-	extensionId: extensionConfig.id,
-	repository: "turbowarp-realtime-motion-capture",
-	schemas: {
-		$schema: "https://json-schema.org/draft/2020-12/schema",
-		$id: "https://kubohiroya.github.io/turbowarp-realtime-motion-capture/schemas/block-editor-fixed-inputs.schema.json",
-		$defs: {
-			"showOfferQrPart": {
-				"type": "object",
-				"properties": { "INDEX": {
+var block_editor_fixed_inputs_schema_default = {
+	$schema: "https://json-schema.org/draft/2020-12/schema",
+	$id: "https://kubohiroya.github.io/turbowarp-realtime-motion-capture/schemas/block-editor-fixed-inputs.schema.json",
+	$defs: {
+		"showOfferQrPart": {
+			"type": "object",
+			"properties": { "INDEX": {
+				"type": "integer",
+				"minimum": 1
+			} },
+			"additionalProperties": false
+		},
+		"inferNextPoseFrame": {
+			"type": "object",
+			"properties": { "CAPTURE_TIMESTAMP_US": {
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 9007199254740991
+			} },
+			"additionalProperties": false
+		},
+		"startCameraCalibration": {
+			"type": "object",
+			"properties": {
+				"COLUMNS": {
 					"type": "integer",
-					"minimum": 1
-				} },
-				"additionalProperties": false
-			},
-			"inferNextPoseFrame": {
-				"type": "object",
-				"properties": { "CAPTURE_TIMESTAMP_US": {
-					"type": "integer",
-					"minimum": 0,
-					"maximum": 9007199254740991
-				} },
-				"additionalProperties": false
-			},
-			"startCameraCalibration": {
-				"type": "object",
-				"properties": {
-					"COLUMNS": {
-						"type": "integer",
-						"minimum": 3,
-						"maximum": 20
-					},
-					"ROWS": {
-						"type": "integer",
-						"minimum": 3,
-						"maximum": 20
-					},
-					"SQUARE_METERS": {
-						"type": "number",
-						"exclusiveMinimum": 0,
-						"maximum": 1
-					},
-					"MAX_ERROR_PX": {
-						"type": "number",
-						"exclusiveMinimum": 0,
-						"maximum": 100
-					}
+					"minimum": 3,
+					"maximum": 20
 				},
-				"additionalProperties": false
+				"ROWS": {
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 20
+				},
+				"SQUARE_METERS": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"maximum": 1
+				},
+				"MAX_ERROR_PX": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"maximum": 100
+				}
 			},
-			"bindAvatarPerson": {
-				"type": "object",
-				"properties": { "CONFIDENCE": {
+			"additionalProperties": false
+		},
+		"bindAvatarPerson": {
+			"type": "object",
+			"properties": { "CONFIDENCE": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 1
+			} },
+			"additionalProperties": false
+		},
+		"setAvatarExpression": {
+			"type": "object",
+			"properties": { "WEIGHT": { "type": "number" } },
+			"additionalProperties": false
+		},
+		"startFrameSyncDecoder": {
+			"type": "object",
+			"properties": { "SECONDS": {
+				"type": "number",
+				"maximum": 60
+			} },
+			"additionalProperties": false
+		},
+		"calibrateFrameSyncDecoder": {
+			"type": "object",
+			"properties": { "SECONDS": {
+				"type": "number",
+				"maximum": 60
+			} },
+			"additionalProperties": false
+		},
+		"setFrameSyncDisplayRefresh": {
+			"type": "object",
+			"properties": { "REFRESH_US": { "type": "number" } },
+			"additionalProperties": false
+		},
+		"startPoseFusion": {
+			"type": "object",
+			"properties": {
+				"DELAY_MS": {
+					"type": "number",
+					"minimum": 0,
+					"maximum": 5e3
+				},
+				"JITTER_MS": {
+					"type": "number",
+					"minimum": 1,
+					"maximum": 2e3
+				},
+				"MIN_SCORE": {
 					"type": "number",
 					"minimum": 0,
 					"maximum": 1
-				} },
-				"additionalProperties": false
+				}
 			},
-			"setAvatarExpression": {
-				"type": "object",
-				"properties": { "WEIGHT": { "type": "number" } },
-				"additionalProperties": false
-			},
-			"startFrameSyncDecoder": {
-				"type": "object",
-				"properties": { "SECONDS": {
-					"type": "number",
-					"maximum": 60
-				} },
-				"additionalProperties": false
-			},
-			"calibrateFrameSyncDecoder": {
-				"type": "object",
-				"properties": { "SECONDS": {
-					"type": "number",
-					"maximum": 60
-				} },
-				"additionalProperties": false
-			},
-			"setFrameSyncDisplayRefresh": {
-				"type": "object",
-				"properties": { "REFRESH_US": { "type": "number" } },
-				"additionalProperties": false
-			},
-			"startPoseFusion": {
-				"type": "object",
-				"properties": {
-					"DELAY_MS": {
-						"type": "number",
-						"minimum": 0,
-						"maximum": 5e3
-					},
-					"JITTER_MS": {
-						"type": "number",
-						"minimum": 1,
-						"maximum": 2e3
-					},
-					"MIN_SCORE": {
-						"type": "number",
-						"minimum": 0,
-						"maximum": 1
-					}
-				},
-				"additionalProperties": false
-			},
-			"fusePoseFrame3DAt": {
-				"type": "object",
-				"properties": { "TIMESTAMP_US": {
-					"type": "integer",
-					"minimum": 0,
-					"maximum": 9007199254740991
-				} },
-				"additionalProperties": false
-			},
-			"setPerformerGlowStick": {
-				"type": "object",
-				"properties": { "KEYPOINT": {
-					"type": "string",
-					"enum": [
-						"nose",
-						"left_eye",
-						"right_eye",
-						"left_ear",
-						"right_ear",
-						"left_shoulder",
-						"right_shoulder",
-						"left_elbow",
-						"right_elbow",
-						"left_wrist",
-						"right_wrist",
-						"left_hip",
-						"right_hip",
-						"left_knee",
-						"right_knee",
-						"left_ankle",
-						"right_ankle"
-					]
-				} },
-				"additionalProperties": false
-			}
+			"additionalProperties": false
+		},
+		"fusePoseFrame3DAt": {
+			"type": "object",
+			"properties": { "TIMESTAMP_US": {
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 9007199254740991
+			} },
+			"additionalProperties": false
+		},
+		"setPerformerGlowStick": {
+			"type": "object",
+			"properties": { "KEYPOINT": {
+				"type": "string",
+				"enum": [
+					"nose",
+					"left_eye",
+					"right_eye",
+					"left_ear",
+					"right_ear",
+					"left_shoulder",
+					"right_shoulder",
+					"left_elbow",
+					"right_elbow",
+					"left_wrist",
+					"right_wrist",
+					"left_hip",
+					"right_hip",
+					"left_knee",
+					"right_knee",
+					"left_ankle",
+					"right_ankle"
+				]
+			} },
+			"additionalProperties": false
+		}
+	}
+};
+/** What the editing form calls each input, and the rules its schema cannot state. */
+var inputTexts = {
+	INDEX: {
+		ja: {
+			label: "表示するQRの番号",
+			help: "用意したQRの枚数以下にします。"
+		},
+		en: {
+			label: "QR part to show",
+			help: "Must not exceed the number of parts prepared."
 		}
 	},
-	projectChoice: (_opcode, _argument, value) => value.trim()
+	CAPTURE_TIMESTAMP_US: {
+		ja: { label: "撮影時刻（マイクロ秒）" },
+		en: { label: "Capture time (µs)" }
+	},
+	COLUMNS: {
+		ja: {
+			label: "列の内部コーナー数",
+			help: "マス目の数ではなく、内側の角の数です。"
+		},
+		en: {
+			label: "Inner corners per row",
+			help: "Count the inner corners, not the squares."
+		}
+	},
+	ROWS: {
+		ja: {
+			label: "行の内部コーナー数",
+			help: "マス目の数ではなく、内側の角の数です。"
+		},
+		en: {
+			label: "Inner corners per column",
+			help: "Count the inner corners, not the squares."
+		}
+	},
+	SQUARE_METERS: {
+		ja: { label: "マスの一辺（m）" },
+		en: { label: "Square side (m)" }
+	},
+	MAX_ERROR_PX: {
+		ja: { label: "再投影誤差の上限（px）" },
+		en: { label: "Largest reprojection error (px)" }
+	},
+	CONFIDENCE: {
+		ja: { label: "信頼度の下限" },
+		en: { label: "Lowest confidence" }
+	},
+	WEIGHT: {
+		ja: {
+			label: "表情の強さ",
+			help: "0から1の範囲の外は、0か1として扱います。"
+		},
+		en: {
+			label: "Expression weight",
+			help: "Values outside 0 to 1 are treated as 0 or 1."
+		}
+	},
+	SECONDS: {
+		ja: {
+			label: "校正の時間（秒）",
+			help: "6.2秒以上にします。短いと校正に失敗します。"
+		},
+		en: {
+			label: "Calibration time (s)",
+			help: "Use at least 6.2 seconds, or calibration fails."
+		}
+	},
+	REFRESH_US: {
+		ja: {
+			label: "表示のリフレッシュ間隔（マイクロ秒）",
+			help: "0より大きくします。60Hzの画面では16667です。"
+		},
+		en: {
+			label: "Display refresh interval (µs)",
+			help: "Use a value greater than 0. A 60 Hz display uses 16667."
+		}
+	},
+	DELAY_MS: {
+		ja: {
+			label: "統合の遅れ（ミリ秒）",
+			help: "最新のフレームから、この時間だけ前の姿勢を統合します。"
+		},
+		en: {
+			label: "Fusion delay (ms)",
+			help: "Fuses the pose this long before the newest frame."
+		}
+	},
+	JITTER_MS: {
+		ja: { label: "ジッターの許容幅（ミリ秒）" },
+		en: { label: "Jitter window (ms)" }
+	},
+	MIN_SCORE: {
+		ja: { label: "キーポイントのスコアの下限" },
+		en: { label: "Lowest keypoint score" }
+	},
+	TIMESTAMP_US: {
+		ja: { label: "統合する時刻（マイクロ秒）" },
+		en: { label: "Time to fuse (µs)" }
+	},
+	KEYPOINT: {
+		ja: { label: "サイリウムを持つ位置" },
+		en: { label: "Where the glow stick is held" }
+	}
+};
+var createFixedInputEditors = (japanese) => createFixedInputOwnerEditors({
+	extensionId: extensionConfig.id,
+	repository: "turbowarp-realtime-motion-capture",
+	schemas: block_editor_fixed_inputs_schema_default,
+	projectChoice: (_opcode, _argument, value) => value.trim(),
+	describe: (_opcode, argument) => inputTexts[argument]?.[japanese ? "ja" : "en"]
 }).options();
 /** UTF-8 byte count, including TextEncoder-compatible replacement of unpaired surrogates. */
 function utf8ByteLength(text) {
@@ -93669,7 +93784,7 @@ var MultiviewPoseExtension = class {
 		const visible = blockDefinitions.filter((block) => this.blockEnabled(block.feature)).map((block) => block.opcode);
 		const visibleOpcodes = new Set(visible.map((opcode) => `${extensionConfig.id}_${opcode}`));
 		return registerBlockEditors(Scratch, this.runtime, {
-			fixedInputs: () => fixedInputEditors.filter((editor) => editor.opcodes.every((opcode) => visibleOpcodes.has(opcode))),
+			fixedInputs: () => createFixedInputEditors(isJapanese(Scratch)).filter((editor) => editor.opcodes.every((opcode) => visibleOpcodes.has(opcode))),
 			sourceEditors: () => createSourceEditorOptions(this.calibrationDelegated, this.nowMilliseconds, visible)
 		});
 	}

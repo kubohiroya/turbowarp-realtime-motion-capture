@@ -2,8 +2,11 @@ import {
   registerBlockEditors,
   type BlockEditorRegistration,
 } from "@kubohiroya/turbowarp-extension-data-editor";
-import { listen } from "@kubohiroya/turbowarp-runtime-adapter/extension";
-import { fixedInputEditors } from "./fixed-input-editors.js";
+import {
+  isJapanese,
+  listen,
+} from "@kubohiroya/turbowarp-runtime-adapter/extension";
+import { createFixedInputEditors } from "./fixed-input-editors.js";
 import { createSourceEditorOptions } from "./source-editors.js";
 import definitions from "./block-definitions.json";
 import { extensionConfig } from "./config.js";
@@ -1043,7 +1046,7 @@ export class MultiviewPoseExtension implements TurboWarpExtension {
     );
     return registerBlockEditors(Scratch, this.runtime, {
       fixedInputs: () =>
-        fixedInputEditors.filter((editor) =>
+        createFixedInputEditors(isJapanese(Scratch)).filter((editor) =>
           editor.opcodes.every((opcode) => visibleOpcodes.has(opcode)),
         ),
       sourceEditors: () =>
