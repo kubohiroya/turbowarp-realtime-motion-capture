@@ -11,6 +11,7 @@ coverage/
 .serena/
 
 lib-editor/
+lib/
 
 # Staged GitHub Pages artifact.
 _site/

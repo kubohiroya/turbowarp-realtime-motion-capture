@@ -238,6 +238,10 @@ camera間の対応付けは、異なるcameraの追跡人物のすべての組�
 以上はscore重み付き線形解法（Jacobiは相対収束判定）を使います。16 camera×6人の上限で1回の統合
 は約80 ms、4 camera×2人では約1 msです。
 
+この節の計算は、packageの入口`./fusion`としても公開し、fusion appの3DサービスがWorkerの中で使います。
+この入口は他のpackageに依存せず、DOM・camera・clockに触れません。cameraの記述の読み込みは各側に
+残します。本機能拡張はCameraCalibration v1を読み、利用側は自分の`CameraModel`を組み立てます。
+
 2台以上のcameraが覆うclusterは、keypointごとにcheirality判定とreprojection判定付きで三角測量
 します。全視点が一致しない場合は、2視点ごとの仮解に対してreprojection閾値内に収まる視点数を
 数え、最大の一致集合で三角測量し直します。これにより少数の誤検出はkeypointを引きずらずに

@@ -1,5 +1,5 @@
-import { COCO_17_KEYPOINT_IDS } from "../pose/types.js";
-import type { Coco17KeypointId } from "../pose/types.js";
+import { COCO_17_KEYPOINT_IDS } from "../pose/data-types.js";
+import type { Coco17KeypointId } from "../pose/data-types.js";
 import {
   depthOf,
   meanReprojectionError,
