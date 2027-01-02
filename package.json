@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-realtime-motion-capture",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "A TurboWarp camera and fusion pipeline for WebGPU multi-person pose estimation over WebRTC.",
   "author": {
     "name": "Hiroya Kubo",
@@ -83,7 +83,7 @@
     "kalidokit": "1.1.5",
     "qrcode": "1.5.4",
     "@kubohiroya/turbowarp-extension-data-editor": "^0.13.11",
-    "@kubohiroya/turbowarp-runtime-adapter": "^0.7.2"
+    "@kubohiroya/turbowarp-runtime-adapter": "^0.8.0"
   },
   "peerDependencies": {
     "@kubohiroya/turbowarp-aframe": "^0.14.0",
