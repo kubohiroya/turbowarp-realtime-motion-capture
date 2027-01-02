@@ -58,7 +58,7 @@ custom extensionとして読み込みます。通常の順序はCamera Source、
 version固定CDN URL:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.16.0/dist/turbowarp-realtime-motion-capture.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.16.1/dist/turbowarp-realtime-motion-capture.js
 ```
 
 npm packageが公開するのはbrowser向けstandalone bundle、schema、文書です。拡張のComposition APIは
@@ -84,7 +84,7 @@ globalThis.__TWMP_FEATURE_FLAGS__ = {
 `protocolV1Codec`だけが有効です。先にCamera Sourceを読み込んでください。
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.16.0/dist/turbowarp-realtime-motion-capture.startup-flags.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.16.1/dist/turbowarp-realtime-motion-capture.startup-flags.js
 ```
 
 ```text
