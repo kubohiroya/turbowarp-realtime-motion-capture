@@ -202,8 +202,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.1
       '@kubohiroya/turbowarp-time-space-sync':
-        specifier: ^0.8.12
-        version: 0.8.12(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.8.13
+        version: 0.8.13(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@kubohiroya/turbowarp-webrtc':
         specifier: ^0.9.0
         version: 0.9.0
@@ -392,16 +392,12 @@ packages:
     engines: {node: ^22.18.0 || >=24}
     hasBin: true
 
-  '@kubohiroya/turbowarp-runtime-adapter@0.7.2':
-    resolution: {integrity: sha512-8jaiz7Pkz5WXWspd6VgNKF8+xF3WxFRFF0z4yHlARQIo88FY9jaepIvFxYWmFRmXIMKPUdSg/RuCtDJDDaOiNw==}
-    engines: {node: ^22.18.0 || >=24}
-
   '@kubohiroya/turbowarp-runtime-adapter@0.8.1':
     resolution: {integrity: sha512-JEsJ9DapmIuTQ//f0pw8CQl6yIdd0Oq2NFgy99d6UClPNj/siRsxoBvDT5coQd7QFzjgAu/LzIxAlOJOtpDhoA==}
     engines: {node: ^22.18.0 || >=24}
 
-  '@kubohiroya/turbowarp-time-space-sync@0.8.12':
-    resolution: {integrity: sha512-xYWukNrf1RNOKhTxRR8DEDN0JDFh+7HN4ggitvy4CQfr65FPzGmYBowj36pQcSRcZ5gwB33cGQg1GXLhyQK9Rw==}
+  '@kubohiroya/turbowarp-time-space-sync@0.8.13':
+    resolution: {integrity: sha512-oexkj/vOparKa7rCG5blMUtwIy7h6Yb+owRsPuFalBeCa8/uElJMhrwAF9o/uKCqFjXkfoKZQBnjMSnyMV/PGQ==}
     engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-webrtc@0.9.0':
@@ -1690,15 +1686,13 @@ snapshots:
 
   '@kubohiroya/turbowarp-extension-tools@0.2.0': {}
 
-  '@kubohiroya/turbowarp-runtime-adapter@0.7.2': {}
-
   '@kubohiroya/turbowarp-runtime-adapter@0.8.1': {}
 
-  '@kubohiroya/turbowarp-time-space-sync@0.8.12(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@kubohiroya/turbowarp-time-space-sync@0.8.13(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@kubohiroya/turbowarp-camera-source': 0.28.2
       '@kubohiroya/turbowarp-extension-data-editor': 0.13.11(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@kubohiroya/turbowarp-runtime-adapter': 0.7.2
+      '@kubohiroya/turbowarp-runtime-adapter': 0.8.1
     transitivePeerDependencies:
       - react
       - react-dom
