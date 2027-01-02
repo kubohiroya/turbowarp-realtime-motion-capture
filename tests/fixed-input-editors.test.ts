@@ -15,7 +15,7 @@ import type {
 } from "@kubohiroya/turbowarp-extension-data-editor";
 import { compileSchemaBundle } from "@kubohiroya/turbowarp-extension-data-editor/schema";
 import { createBlockEditorService } from "@kubohiroya/turbowarp-extension-data-editor/rjsf";
-import { fixedInputEditors } from "../src/fixed-input-editors.js";
+import { createFixedInputEditors } from "../src/fixed-input-editors.js";
 import document from "../schemas/block-editor-fixed-inputs.schema.json" with { type: "json" };
 import definitions from "../src/block-definitions.json" with { type: "json" };
 const targets = {
@@ -39,6 +39,7 @@ const targets = {
   ],
   readonly: [],
 };
+const fixedInputEditors = createFixedInputEditors(false);
 const numeric = fixedInputEditors.flatMap((option) =>
   option.bindings
     .filter((b) => b.control?.kind === "number")
@@ -1635,5 +1636,25 @@ it("does not fail the project load when the editors cannot be registered again",
   } finally {
     error.mockRestore();
     vi.unstubAllGlobals();
+  }
+});
+
+it("names every input in the editor language without changing what is saved", () => {
+  const controls = (japanese: boolean) =>
+    createFixedInputEditors(japanese).flatMap((option) =>
+      option.bindings.map(({ argument, control }) => ({
+        argument,
+        ...control!,
+      })),
+    );
+  const english = controls(false);
+  for (const [index, item] of controls(true).entries()) {
+    const other = english[index]!;
+    expect(item.label, item.argument).toMatch(/[ぁ-んァ-ヶ一-龠]/);
+    expect(other.label, item.argument).toMatch(/^[ -~µ]+$/);
+    expect(other.label).not.toBe(item.argument);
+    expect(item.help === undefined).toBe(other.help === undefined);
+    expect(item.choices).toEqual(other.choices);
+    expect(item.kind).toBe(other.kind);
   }
 });
