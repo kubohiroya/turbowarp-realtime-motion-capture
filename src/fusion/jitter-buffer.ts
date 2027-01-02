@@ -1,16 +1,13 @@
-import { COCO_17_KEYPOINT_IDS } from "../pose/types.js";
-import type {
-  Coco17KeypointId,
-  PoseFrame2D,
-  PoseFrame2DKeypointV1,
-  PoseFrame2DPersonV1,
-  PoseMarkerV2,
-} from "../pose/types.js";
+import { COCO_17_KEYPOINT_IDS } from "../pose/data-types.js";
+import type { Coco17KeypointId, PoseMarkerV2 } from "../pose/data-types.js";
 import type {
   SynchronizedCameraSample,
   SynchronizedKeypoint2D,
   SynchronizedPerson2D,
   SynchronizedPoseSample,
+  TimedKeypoint2D,
+  TimedPerson2D,
+  TimedPoseFrame2D,
 } from "./types.js";
 
 export type IngestOutcome = "accepted" | "duplicate" | "late";
@@ -42,7 +39,7 @@ export const DEFAULT_JITTER_BUFFER_OPTIONS: JitterBufferOptions = {
  * retained window when the ring is full, or already buffered is rejected.
  */
 export class PoseFrameRingBuffer {
-  private readonly slots: Array<PoseFrame2D | undefined>;
+  private readonly slots: Array<TimedPoseFrame2D | undefined>;
   private head = 0;
   private count = 0;
 
@@ -50,14 +47,16 @@ export class PoseFrameRingBuffer {
     if (!Number.isInteger(capacity) || capacity < 2) {
       throw new Error("Ring buffer capacity must be an integer of at least 2.");
     }
-    this.slots = new Array<PoseFrame2D | undefined>(capacity).fill(undefined);
+    this.slots = new Array<TimedPoseFrame2D | undefined>(capacity).fill(
+      undefined,
+    );
   }
 
   public size(): number {
     return this.count;
   }
 
-  public at(index: number): PoseFrame2D | undefined {
+  public at(index: number): TimedPoseFrame2D | undefined {
     if (index < 0 || index >= this.count) return undefined;
     return this.slots[this.slot(index)];
   }
@@ -76,7 +75,10 @@ export class PoseFrameRingBuffer {
     this.count = 0;
   }
 
-  public insert(frame: PoseFrame2D, jitterWindowUs: number): IngestOutcome {
+  public insert(
+    frame: TimedPoseFrame2D,
+    jitterWindowUs: number,
+  ): IngestOutcome {
     const timestamp = frame.captureTimestampUs;
     const newest = this.newestTimestampUs();
     if (newest !== undefined && timestamp < newest - jitterWindowUs) {
@@ -153,8 +155,8 @@ export class PoseFrameRingBuffer {
   }
 
   private bracket(timestampUs: number): {
-    previous: PoseFrame2D | undefined;
-    next: PoseFrame2D | undefined;
+    previous: TimedPoseFrame2D | undefined;
+    next: TimedPoseFrame2D | undefined;
   } {
     let low = 0;
     let high = this.count - 1;
@@ -199,7 +201,7 @@ export class MultiCameraJitterBuffer {
     this.clear();
   }
 
-  public ingest(frame: PoseFrame2D): IngestOutcome {
+  public ingest(frame: TimedPoseFrame2D): IngestOutcome {
     let buffer = this.buffers.get(frame.cameraId);
     if (!buffer) {
       buffer = new PoseFrameRingBuffer(this.options.capacityPerCamera);
@@ -271,8 +273,8 @@ export class MultiCameraJitterBuffer {
 }
 
 function createSample(
-  previous: PoseFrame2D,
-  next: PoseFrame2D,
+  previous: TimedPoseFrame2D,
+  next: TimedPoseFrame2D,
   alpha: number,
   interpolated: boolean,
   options: JitterBufferOptions,
@@ -292,8 +294,8 @@ function createSample(
 }
 
 function mergePersons(
-  previous: PoseFrame2D,
-  next: PoseFrame2D,
+  previous: TimedPoseFrame2D,
+  next: TimedPoseFrame2D,
   alpha: number,
   interpolated: boolean,
   options: JitterBufferOptions,
@@ -334,8 +336,8 @@ function mergePersons(
 }
 
 function mergeKeypoints(
-  before: PoseFrame2DPersonV1,
-  after: PoseFrame2DPersonV1,
+  before: TimedPerson2D,
+  after: TimedPerson2D,
   alpha: number,
   options: JitterBufferOptions,
 ): SynchronizedKeypoint2D[] {
@@ -384,7 +386,7 @@ function mergeKeypoints(
 }
 
 function singleKeypoints(
-  person: PoseFrame2DPersonV1,
+  person: TimedPerson2D,
   interpolated: boolean,
 ): SynchronizedKeypoint2D[] {
   const byId = keypointsById(person);
@@ -402,8 +404,8 @@ function singleKeypoints(
 
 /** Keeps the strongest glow stick observation per keypoint of one person. */
 function mergeMarkers(
-  before: PoseFrame2DPersonV1,
-  after: PoseFrame2DPersonV1 | undefined,
+  before: TimedPerson2D,
+  after: TimedPerson2D | undefined,
 ): PoseMarkerV2[] {
   const strongest = new Map<Coco17KeypointId, PoseMarkerV2>();
   for (const marker of [...markersOf(before), ...markersOf(after)]) {
@@ -414,21 +416,19 @@ function mergeMarkers(
   return [...strongest.values()];
 }
 
-function markersOf(
-  person: PoseFrame2DPersonV1 | undefined,
-): readonly PoseMarkerV2[] {
-  const markers = (person as { markers?: PoseMarkerV2[] } | undefined)?.markers;
+function markersOf(person: TimedPerson2D | undefined): readonly PoseMarkerV2[] {
+  const markers = person?.markers;
   return markers ?? [];
 }
 
 function keypointsById(
-  person: PoseFrame2DPersonV1,
-): Map<Coco17KeypointId, PoseFrame2DKeypointV1> {
+  person: TimedPerson2D,
+): Map<Coco17KeypointId, TimedKeypoint2D> {
   return new Map(person.keypoints.map((keypoint) => [keypoint.id, keypoint]));
 }
 
 function isVisible(
-  keypoint: PoseFrame2DKeypointV1 | undefined,
+  keypoint: TimedKeypoint2D | undefined,
   minimumScore: number,
 ): boolean {
   return keypoint !== undefined && keypoint.score >= minimumScore;

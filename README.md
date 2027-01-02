@@ -59,9 +59,12 @@ not used may be omitted. A version-pinned package URL is:
 https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.15.6/dist/turbowarp-realtime-motion-capture.js
 ```
 
-The npm package distributes a standalone browser bundle, schemas, and documentation. It does not
-publish a JavaScript or TypeScript Composition API. Integrate through the TurboWarp blocks and the
-versioned runtime capabilities described in the [API reference](docs/turbowarp-extension-api.md).
+The npm package distributes a standalone browser bundle, schemas, and documentation. Integrate through
+the TurboWarp blocks and the versioned runtime capabilities described in the
+[API reference](docs/turbowarp-extension-api.md). The extension itself has no JavaScript or TypeScript
+Composition API. The fusion arithmetic alone (time alignment, association across cameras, and
+triangulation) is published as `@kubohiroya/turbowarp-realtime-motion-capture/fusion`, for an
+application that runs it outside the extension.
 
 Set the required features once before loading the extension:
 

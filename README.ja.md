@@ -61,8 +61,10 @@ version固定CDN URL:
 https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-realtime-motion-capture@0.15.6/dist/turbowarp-realtime-motion-capture.js
 ```
 
-npm packageが公開するのはbrowser向けstandalone bundle、schema、文書です。Composition APIは
+npm packageが公開するのはbrowser向けstandalone bundle、schema、文書です。拡張のComposition APIは
 公開していません。TurboWarp blockとversion管理されたruntime capabilityを通じて連携します。
+fusionの計算（時刻合わせ、camera間の対応付け、三角測量）だけは、拡張の外で動かすアプリのために
+`@kubohiroya/turbowarp-realtime-motion-capture/fusion`として公開しています。
 
 拡張を読み込む前に、必要な機能を1回だけ設定します。
 

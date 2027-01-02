@@ -534,6 +534,20 @@ async function checkPackContents() {
   if (!files.has(`dist/${extractConfigValue("slug")}.js`)) {
     errors.push("npm pack must include the generated extension bundle");
   }
+  const fusionFiles = [...files].filter((file) => file.startsWith("lib/"));
+  for (const file of ["lib/fusion/index.js", "lib/fusion/index.d.ts"]) {
+    if (!files.has(file)) errors.push(`npm pack must include ${file}`);
+  }
+  for (const file of fusionFiles) {
+    const source = await readFile(file, "utf8");
+    for (const match of source.matchAll(
+      /(?:from|import\()\s*["']([^"']+)["']/gu,
+    )) {
+      if (!match[1]?.startsWith(".")) {
+        errors.push(`${file} must not depend on ${match[1]}`);
+      }
+    }
+  }
   await access("pnpm-lock.yaml");
 }
 

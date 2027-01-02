@@ -396,7 +396,8 @@ function smallestEigenvector4(matrix: readonly number[]): number[] {
   return [0, 1, 2, 3].map((row) => element(v, row * 4 + best));
 }
 
-function requireOrthonormal(rotation: readonly number[]): void {
+/** Throws unless a row-major 3 by 3 is a right-handed rotation. */
+export function requireOrthonormal(rotation: readonly number[]): void {
   for (let i = 0; i < 3; i += 1) {
     for (let j = 0; j < 3; j += 1) {
       let dot = 0;

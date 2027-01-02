@@ -1,5 +1,35 @@
 import type { Coco17KeypointId, PoseMarkerV2 } from "../pose/data-types.js";
 
+export interface TimedKeypoint2D {
+  readonly id: Coco17KeypointId;
+  readonly x: number;
+  readonly y: number;
+  readonly score: number;
+}
+
+export interface TimedPerson2D {
+  readonly trackingId: string;
+  readonly score: number;
+  readonly keypoints: readonly TimedKeypoint2D[];
+  /** Glow stick observations; absent from PoseFrame2D v1. */
+  readonly markers?: readonly PoseMarkerV2[];
+}
+
+/**
+ * What the buffer reads of a camera frame.
+ *
+ * Narrower than PoseFrame2D on purpose, so either version of that contract, or a consumer's own
+ * declaration of it, can be buffered without a conversion.
+ */
+export interface TimedPoseFrame2D {
+  readonly cameraId: string;
+  readonly calibrationId: string;
+  readonly captureTimestampUs: number;
+  readonly frameWidth: number;
+  readonly frameHeight: number;
+  readonly persons: readonly TimedPerson2D[];
+}
+
 /** One temporally resampled COCO-17 keypoint of one tracked person. */
 export interface SynchronizedKeypoint2D {
   id: Coco17KeypointId;

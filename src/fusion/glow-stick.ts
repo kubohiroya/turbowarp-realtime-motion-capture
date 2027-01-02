@@ -1,7 +1,7 @@
 import { validateGlowStickPerformer } from "./palette-input.js";
 import { hsvFromHex, hueDistance } from "../markers/color.js";
-import { COCO_17_KEYPOINT_IDS } from "../pose/types.js";
-import type { Coco17KeypointId } from "../pose/types.js";
+import { COCO_17_KEYPOINT_IDS } from "../pose/data-types.js";
+import type { Coco17KeypointId } from "../pose/data-types.js";
 import type { SynchronizedCameraSample } from "./types.js";
 
 /** Left/right pairs whose labels MoveNet swaps when a person faces away. */

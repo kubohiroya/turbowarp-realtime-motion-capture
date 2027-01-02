@@ -273,6 +273,11 @@ solver; the general case still uses the score-weighted linear solver with a rela
 convergence threshold. One fusion at the 16 camera by 6 person limit measures about 80 ms, against
 about 1 ms for four cameras and two performers.
 
+The arithmetic of this section is also published as the package entry `./fusion`, which the fusion
+app's 3D service uses in a Worker. That entry has no dependencies and touches no DOM, camera, or
+clock. The camera description stays with each side: this extension reads CameraCalibration v1, and a
+consumer builds its own `CameraModel`.
+
 Each cluster covered by at least two cameras is triangulated per keypoint with a cheirality check
 and a reprojection check. When the full view set does not agree, every two-view seed is scored by
 how many views fall inside the reprojection threshold, and the largest consensus set is
